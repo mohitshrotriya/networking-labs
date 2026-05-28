@@ -1,4 +1,4 @@
-# Linux Networking Labs — keenable and fostering 
+# Linux Networking Labs — keenable aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 Welcome! Yeh ek **hands-on, scenario-driven Linux networking course** hai — Hinglish (Hindi + English) mein, taaki concepts aasaani se samajh aayein aur commands/config English mein clean rahein. Sab kuch **stock Linux kernel** features par chalta hai (network namespaces, iproute2, OVS, FRR, nftables, strongSwan, OpenVPN, OpenSSL) — koi exotic software nahi.
 
