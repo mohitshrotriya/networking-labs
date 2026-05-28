@@ -1,0 +1,10 @@
+[book]
+title = "Linux Networking Labs"
+authors = ["Keenable"]
+language = "en"
+src = "src"
+
+[output.html]
+default-theme = "navy"
+git-repository-url = "https://github.com/YOUR_ORG/networking-labs"
+edit-url-template = "https://github.com/YOUR_ORG/networking-labs/edit/main/src/{path}"

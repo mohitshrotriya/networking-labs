@@ -1,0 +1,721 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Primer — Networking Basics - Linux Networking Labs</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "navy";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="introduction.html">Introduction</a></li><li class="chapter-item expanded affix "><li class="part-title">Foundations</li><li class="chapter-item expanded "><a href="primer-networking-basics.html" class="active"><strong aria-hidden="true">1.</strong> Primer — Networking Basics</a></li><li class="chapter-item expanded affix "><li class="part-title">Hands-On Labs</li><li class="chapter-item expanded "><a href="lab1-networking-services.html"><strong aria-hidden="true">2.</strong> Lab 1 — Linux Networking Services</a></li><li class="chapter-item expanded "><a href="lab2-linux-interfaces.html"><strong aria-hidden="true">3.</strong> Lab 2 — Linux Interfaces</a></li><li class="chapter-item expanded "><a href="lab3-bandwidth-chaos.html"><strong aria-hidden="true">4.</strong> Lab 3 — Bandwidth, Shaping & Chaos</a></li><li class="chapter-item expanded "><a href="lab4-tunnels-dns-dhcp.html"><strong aria-hidden="true">5.</strong> Lab 4 — Tunnels, DNS & DHCP</a></li><li class="chapter-item expanded "><a href="lab5-vpn-ipsec-ssl.html"><strong aria-hidden="true">6.</strong> Lab 5 — VPNs (IPSec & SSL/TLS)</a></li><li class="chapter-item expanded "><a href="lab6-ovs-ovn-openflow.html"><strong aria-hidden="true">7.</strong> Lab 6 — OVS, OVN, OpenFlow</a></li><li class="chapter-item expanded "><a href="lab7-frr-nftables-conntrack.html"><strong aria-hidden="true">8.</strong> Lab 7 — FRR, nftables, conntrack</a></li><li class="chapter-item expanded "><a href="lab8-tls-pki.html"><strong aria-hidden="true">9.</strong> Lab 8 — TLS/PKI & Certificates</a></li><li class="chapter-item expanded affix "><li class="part-title">Assessment</li><li class="chapter-item expanded "><a href="final-exam.html"><strong aria-hidden="true">10.</strong> Final Exam (4 Hours)</a></li><li class="chapter-item expanded affix "><li class="part-title">Appendix</li><li class="chapter-item expanded "><a href="appendix-services-detailed.html"><strong aria-hidden="true">11.</strong> Appendix — Networking Services</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Linux Networking Labs</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs/edit/main/src/src/primer-networking-basics.md" title="Suggest an edit" aria-label="Suggest an edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="networking-basics--hinglish-guide"><a class="header" href="#networking-basics--hinglish-guide">Networking Basics — Hinglish Guide</a></h1>
+<blockquote>
+<p>Yeh document networking ke fundamental concepts ko simple Hinglish (Hindi + English) mein samjhaata hai — taaki padhne mein aasaan ho aur technical terms bhi clear rahein. Har section ke baad questions, lab exercises aur reference links diye gaye hain.</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of Contents</a></h2>
+<ol>
+<li>Bridge kya hai?</li>
+<li>Switch kya hai?</li>
+<li>MAC Addressing</li>
+<li>IP Addressing</li>
+<li>Subnetting</li>
+<li>Do systems ek dusre ko Ping kaise karte hain?</li>
+<li>Common Protocols aur unka kaam
+<ul>
+<li>HTTP Server</li>
+<li>Mail Server</li>
+<li>FTP Server</li>
+<li>NFS Server</li>
+<li>Database Server (sample)</li>
+</ul>
+</li>
+<li>Questionnaire (Practice Questions)</li>
+<li>Lab Exercises</li>
+<li>Reference Links</li>
+</ol>
+<hr />
+<h2 id="1-bridge-kya-hai"><a class="header" href="#1-bridge-kya-hai">1. Bridge kya hai?</a></h2>
+<p><strong>Bridge</strong> ek aisa networking device hai jo do ya zyada <strong>network segments</strong> ko jodta (connect karta) hai, taaki woh ek hi network ki tarah behave karein. Bridge OSI model ke <strong>Layer 2 (Data Link Layer)</strong> par kaam karta hai.</p>
+<h3 id="bridge-kaise-kaam-karta-hai"><a class="header" href="#bridge-kaise-kaam-karta-hai">Bridge kaise kaam karta hai?</a></h3>
+<ul>
+<li>Bridge frames ko <strong>MAC address</strong> ke basis par forward karta hai (IP address ke basis par nahi).</li>
+<li>Jab koi frame aata hai, bridge dekhta hai ki destination kis segment par hai. Agar destination usi segment par hai jahaan se frame aaya, to bridge use <strong>drop</strong> kar deta hai (forward nahi karta). Isse network traffic kam hota hai — yeh process <strong>filtering</strong> kehlaata hai.</li>
+<li>Bridge ek <strong>MAC address table</strong> maintain karta hai (learning bridge), jisme woh yaad rakhta hai ki kaunsa device kis port/segment par hai.</li>
+</ul>
+<h3 id="bridge-ke-fायde"><a class="header" href="#bridge-ke-fायde">Bridge ke fायde</a></h3>
+<ul>
+<li>Network ko chote <strong>collision domains</strong> mein todta hai, jisse collisions kam hote hain.</li>
+<li>Traffic ko local rakhta hai, isse bandwidth efficient use hoti hai.</li>
+</ul>
+<blockquote>
+<p><strong>Note:</strong> Aaj-kal pure bridges kam use hote hain — inka kaam ab mostly <strong>switches</strong> karte hain (switch ko aap "multi-port bridge" bhi keh sakte hain).</p>
+</blockquote>
+<hr />
+<h2 id="2-switch-kya-hai"><a class="header" href="#2-switch-kya-hai">2. Switch kya hai?</a></h2>
+<p><strong>Switch</strong> bhi <strong>Layer 2 (Data Link Layer)</strong> device hai, lekin bridge se zyada advanced aur fast hai. Aaj ke LANs (Local Area Networks) mein switch sabse common device hai.</p>
+<h3 id="switch-vs-hub"><a class="header" href="#switch-vs-hub">Switch vs Hub</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Hub</th><th>Switch</th></tr></thead><tbody>
+<tr><td>Layer</td><td>Layer 1 (Physical)</td><td>Layer 2 (Data Link)</td></tr>
+<tr><td>Data forward</td><td>Sabhi ports par bhejta hai (broadcast)</td><td>Sirf correct port par bhejta hai</td></tr>
+<tr><td>Collision domain</td><td>Ek hi (sab share karte hain)</td><td>Har port ka apna</td></tr>
+<tr><td>Intelligence</td><td>Koi nahi</td><td>MAC table maintain karta hai</td></tr>
+</tbody></table>
+</div>
+<h3 id="switch-kaise-kaam-karta-hai"><a class="header" href="#switch-kaise-kaam-karta-hai">Switch kaise kaam karta hai?</a></h3>
+<ol>
+<li><strong>Learning:</strong> Jab frame aata hai, switch source MAC address ko apne <strong>MAC address table (CAM table)</strong> mein note karta hai, saath mein woh kis port se aaya.</li>
+<li><strong>Forwarding:</strong> Destination MAC dekhta hai. Agar destination port table mein hai, to frame sirf usi port par bhejta hai (<strong>unicast</strong>).</li>
+<li><strong>Flooding:</strong> Agar destination MAC table mein nahi mila, to switch use <strong>sabhi ports</strong> par bhejta hai (sirf source port chhod kar).</li>
+<li><strong>Filtering:</strong> Agar source aur destination ek hi port par hain, to frame forward nahi karta.</li>
+</ol>
+<h3 id="important-terms"><a class="header" href="#important-terms">Important terms</a></h3>
+<ul>
+<li><strong>Full-duplex:</strong> Switch ke har port par device ek saath bhej bhi sakti hai aur receive bhi — koi collision nahi.</li>
+<li><strong>VLAN (Virtual LAN):</strong> Ek physical switch ko logically alag-alag networks mein todna.</li>
+</ul>
+<hr />
+<h2 id="3-mac-addressing"><a class="header" href="#3-mac-addressing">3. MAC Addressing</a></h2>
+<p><strong>MAC (Media Access Control) Address</strong> har network interface card (NIC) ko factory mein diya gaya ek <strong>unique physical address</strong> hai. Ise <strong>hardware address</strong> ya <strong>physical address</strong> bhi kehte hain.</p>
+<h3 id="mac-address-ka-format"><a class="header" href="#mac-address-ka-format">MAC address ka format</a></h3>
+<ul>
+<li><strong>48 bits (6 bytes)</strong> ka hota hai, hexadecimal mein likha jaata hai.</li>
+<li>Example: <code>00:1A:2B:3C:4D:5E</code> ya <code>00-1A-2B-3C-4D-5E</code></li>
+<li>Pehle <strong>3 bytes (OUI — Organizationally Unique Identifier)</strong> manufacturer ko identify karte hain (jaise Intel, Cisco).</li>
+<li>Aakhri <strong>3 bytes</strong> us specific device ka unique number hota hai.</li>
+</ul>
+<h3 id="special-mac-addresses"><a class="header" href="#special-mac-addresses">Special MAC addresses</a></h3>
+<ul>
+<li><strong>Broadcast MAC:</strong> <code>FF:FF:FF:FF:FF:FF</code> — yeh frame network ke sabhi devices ko jaata hai.</li>
+<li><strong>Unicast:</strong> Ek specific device ko.</li>
+<li><strong>Multicast:</strong> Ek group of devices ko.</li>
+</ul>
+<h3 id="mac-vs-ip"><a class="header" href="#mac-vs-ip">MAC vs IP</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>MAC Address</th><th>IP Address</th></tr></thead><tbody>
+<tr><td>Layer 2 (Data Link)</td><td>Layer 3 (Network)</td></tr>
+<tr><td>Physical, NIC mein fixed</td><td>Logical, configure ki ja sakti hai</td></tr>
+<tr><td>Local network mein use hota hai</td><td>Pure internet par routing ke liye</td></tr>
+<tr><td>Change nahi hota (normally)</td><td>Network change hone par badal sakta hai</td></tr>
+</tbody></table>
+</div>
+<hr />
+<h2 id="4-ip-addressing"><a class="header" href="#4-ip-addressing">4. IP Addressing</a></h2>
+<p><strong>IP (Internet Protocol) Address</strong> ek <strong>logical address</strong> hai jo har device ko network par identify karti hai. Yeh <strong>Layer 3 (Network Layer)</strong> par kaam karti hai aur routing ke liye use hoti hai.</p>
+<h3 id="ipv4"><a class="header" href="#ipv4">IPv4</a></h3>
+<ul>
+<li><strong>32 bits</strong> ka, 4 octets mein, dot se alag (dotted decimal).</li>
+<li>Example: <code>192.168.1.10</code></li>
+<li>Har octet <code>0</code> se <code>255</code> ke beech.</li>
+<li>Do parts: <strong>Network portion</strong> + <strong>Host portion</strong> (subnet mask decide karta hai konsa kya hai).</li>
+</ul>
+<h3 id="ip-address-classes-ipv4"><a class="header" href="#ip-address-classes-ipv4">IP Address Classes (IPv4)</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Class</th><th>Range (1st octet)</th><th>Default Subnet Mask</th><th>Use</th></tr></thead><tbody>
+<tr><td>A</td><td>1 – 126</td><td>255.0.0.0 (/8)</td><td>Bahut bade networks</td></tr>
+<tr><td>B</td><td>128 – 191</td><td>255.255.0.0 (/16)</td><td>Medium networks</td></tr>
+<tr><td>C</td><td>192 – 223</td><td>255.255.255.0 (/24)</td><td>Chote networks</td></tr>
+<tr><td>D</td><td>224 – 239</td><td>—</td><td>Multicast</td></tr>
+<tr><td>E</td><td>240 – 255</td><td>—</td><td>Experimental</td></tr>
+</tbody></table>
+</div>
+<blockquote>
+<p><code>127.x.x.x</code> <strong>loopback</strong> ke liye reserved hai (<code>127.0.0.1</code> = localhost).</p>
+</blockquote>
+<h3 id="private-ip-ranges-rfc-1918"><a class="header" href="#private-ip-ranges-rfc-1918">Private IP ranges (RFC 1918)</a></h3>
+<p>Yeh internet par directly route nahi hoti, sirf internal networks mein use hoti hain:</p>
+<ul>
+<li><code>10.0.0.0</code> – <code>10.255.255.255</code></li>
+<li><code>172.16.0.0</code> – <code>172.31.255.255</code></li>
+<li><code>192.168.0.0</code> – <code>192.168.255.255</code></li>
+</ul>
+<h3 id="public-vs-private"><a class="header" href="#public-vs-private">Public vs Private</a></h3>
+<ul>
+<li><strong>Private IP:</strong> Ghar/office ke andar ke devices ke liye.</li>
+<li><strong>Public IP:</strong> Internet par identify hone ke liye (ISP deta hai).</li>
+<li><strong>NAT (Network Address Translation):</strong> Private IP ko public IP mein translate karta hai jab internet access karna ho.</li>
+</ul>
+<h3 id="ipv6-short-intro"><a class="header" href="#ipv6-short-intro">IPv6 (short intro)</a></h3>
+<ul>
+<li><strong>128 bits</strong> ka, hexadecimal, colon se alag.</li>
+<li>Example: <code>2001:0db8:85a3::8a2e:0370:7334</code></li>
+<li>IPv4 addresses khatam ho rahe the, isliye IPv6 banaya gaya — bahut bada address space.</li>
+</ul>
+<hr />
+<h2 id="5-subnetting"><a class="header" href="#5-subnetting">5. Subnetting</a></h2>
+<p><strong>Subnetting</strong> ka matlab hai ek bade network ko chote-chote <strong>subnetworks (subnets)</strong> mein todna. Isse IP addresses ka efficient use hota hai aur network manage karna aasaan hota hai.</p>
+<h3 id="subnet-mask"><a class="header" href="#subnet-mask">Subnet Mask</a></h3>
+<p>Subnet mask batata hai ki IP address ka kitna hissa <strong>network</strong> hai aur kitna <strong>host</strong>.</p>
+<ul>
+<li><code>255.255.255.0</code> = <code>/24</code> → pehle 24 bits network, baaki 8 bits host.</li>
+<li><strong>CIDR notation</strong> (<code>/24</code>) = kitne bits network ke liye on hain.</li>
+</ul>
+<h3 id="kuch-zaroori-formulas"><a class="header" href="#kuch-zaroori-formulas">Kuch zaroori formulas</a></h3>
+<ul>
+<li><strong>Number of hosts per subnet</strong> = <code>2^(host bits) − 2</code> (−2 isliye: ek <strong>network address</strong> , ek <strong>broadcast address</strong> reserve hote hain.)</li>
+<li><strong>Number of subnets</strong> = <code>2^(borrowed bits)</code></li>
+</ul>
+<h3 id="example-1--24-network"><a class="header" href="#example-1--24-network">Example 1 — /24 network</a></h3>
+<p>Network: <code>192.168.1.0/24</code>, mask <code>255.255.255.0</code></p>
+<ul>
+<li>Host bits = 8 → Hosts = <code>2^8 − 2 = 254</code></li>
+<li>Network address: <code>192.168.1.0</code></li>
+<li>First usable host: <code>192.168.1.1</code></li>
+<li>Last usable host: <code>192.168.1.254</code></li>
+<li>Broadcast address: <code>192.168.1.255</code></li>
+</ul>
+<h3 id="example-2--26-subnetting"><a class="header" href="#example-2--26-subnetting">Example 2 — /26 subnetting</a></h3>
+<p>Network: <code>192.168.1.0/26</code>, mask <code>255.255.255.192</code></p>
+<ul>
+<li>Host bits = 6 → Hosts per subnet = <code>2^6 − 2 = 62</code></li>
+<li>Subnet size (block size) = 64 addresses</li>
+<li>Subnets banenge:</li>
+</ul>
+<div class="table-wrapper"><table><thead><tr><th>Subnet</th><th>Network</th><th>Usable Range</th><th>Broadcast</th></tr></thead><tbody>
+<tr><td>1</td><td>192.168.1.0</td><td>.1 – .62</td><td>192.168.1.63</td></tr>
+<tr><td>2</td><td>192.168.1.64</td><td>.65 – .126</td><td>192.168.1.127</td></tr>
+<tr><td>3</td><td>192.168.1.128</td><td>.129 – .190</td><td>192.168.1.191</td></tr>
+<tr><td>4</td><td>192.168.1.192</td><td>.193 – .254</td><td>192.168.1.255</td></tr>
+</tbody></table>
+</div>
+<h3 id="quick-trick--block-size"><a class="header" href="#quick-trick--block-size">Quick trick — "Block size"</a></h3>
+<p>Block size = <code>256 − (subnet mask ka relevant octet)</code>. Jaise <code>/26</code> mein last octet <code>192</code> hai → block size = <code>256 − 192 = 64</code>. Isliye subnets <code>0, 64, 128, 192</code> se shuru hote hain.</p>
+<hr />
+<h2 id="6-do-systems-ek-dusre-ko-ping-kaise-karte-hain"><a class="header" href="#6-do-systems-ek-dusre-ko-ping-kaise-karte-hain">6. Do systems ek dusre ko Ping kaise karte hain?</a></h2>
+<p><strong>Ping</strong> ek utility hai jo check karti hai ki do devices ek dusre se network par baat kar paa rahe hain ya nahi. Yeh <strong>ICMP (Internet Control Message Protocol)</strong> use karta hai.</p>
+<h3 id="command"><a class="header" href="#command">Command</a></h3>
+<pre><code>ping 192.168.1.20
+# ya hostname se
+ping google.com
+</code></pre>
+<h3 id="step-by-step-kya-hota-hai-same-network--lan"><a class="header" href="#step-by-step-kya-hota-hai-same-network--lan">Step-by-step kya hota hai (Same network / LAN)</a></h3>
+<p>Maan lo <strong>PC-A (192.168.1.10)</strong> ko <strong>PC-B (192.168.1.20)</strong> ko ping karna hai (dono ek hi subnet par):</p>
+<ol>
+<li>PC-A dekhta hai ki destination IP usi subnet mein hai (subnet mask se check karta hai). Haan, same network.</li>
+<li>PC-A ko PC-B ka <strong>MAC address</strong> chahiye. Agar nahi pata, to woh <strong>ARP (Address Resolution Protocol)</strong> request bhejta hai: <em>"192.168.1.20 ka MAC kya hai?"</em> — yeh broadcast (<code>FF:FF:FF:FF:FF:FF</code>) jaata hai.</li>
+<li>PC-B reply karta hai: <em>"192.168.1.20 ka MAC mera yeh hai"</em> (ARP reply, unicast).</li>
+<li>Ab PC-A ek <strong>ICMP Echo Request</strong> packet banata hai, usme destination IP = PC-B, destination MAC = PC-B ka MAC. Frame switch ke through PC-B tak jaata hai.</li>
+<li>PC-B <strong>ICMP Echo Reply</strong> wapas bhejta hai.</li>
+<li>PC-A reply receive karke time (RTT — Round Trip Time) calculate karta hai. Yahi <code>time=2ms</code> jaisa output dikhta hai.</li>
+</ol>
+<h3 id="different-network-router-ke-through"><a class="header" href="#different-network-router-ke-through">Different network (Router ke through)</a></h3>
+<p>Agar destination doosre network par ho (jaise <code>10.0.0.5</code>):</p>
+<ol>
+<li>PC-A dekhta hai destination alag network par hai → packet <strong>default gateway (router)</strong> ko bhejega.</li>
+<li>PC-A ko router (gateway) ka MAC chahiye → ARP karta hai router ke liye.</li>
+<li>Packet router ko jaata hai. Router apni routing table dekh kar agla hop decide karta hai aur packet aage forward karta hai (har hop par MAC badalta hai, IP same rehti hai).</li>
+<li>Destination tak pahunch kar ICMP reply ulta raasta wapas aata hai.</li>
+</ol>
+<h3 id="common-ping-output-samajhna"><a class="header" href="#common-ping-output-samajhna">Common ping output samajhna</a></h3>
+<pre><code>Reply from 192.168.1.20: bytes=32 time=1ms TTL=64
+</code></pre>
+<ul>
+<li><strong>time</strong> = round trip kitna time laga.</li>
+<li><strong>TTL (Time To Live)</strong> = packet kitne hops tak zinda reh sakta hai. Har router ise 1 kam karta hai; 0 hone par packet drop ho jaata hai (infinite loops rokne ke liye).</li>
+</ul>
+<h3 id="ping-fail-ho-to-kya-wajah-ho-sakti-hai"><a class="header" href="#ping-fail-ho-to-kya-wajah-ho-sakti-hai">Ping fail ho to kya wajah ho sakti hai?</a></h3>
+<ul>
+<li>Destination device off hai / network par nahi hai.</li>
+<li>Firewall ICMP block kar raha hai.</li>
+<li>Galat IP / subnet / gateway configuration.</li>
+<li>Cable / Wi-Fi connectivity issue.</li>
+</ul>
+<hr />
+<h2 id="7-common-protocols-aur-unka-kaam"><a class="header" href="#7-common-protocols-aur-unka-kaam">7. Common Protocols aur unka kaam</a></h2>
+<p><strong>Protocol</strong> ek set of rules hai jisse devices aapas mein communicate karte hain. Niche client–server model par chalne wale common servers diye gaye hain.</p>
+<blockquote>
+<p><strong>TCP vs UDP (jaldi se):</strong> TCP reliable, connection-based (handshake hota hai, data ki guarantee). UDP fast lekin unreliable (no guarantee, jaise video streaming).</p>
+</blockquote>
+<h3 id="71-http-server"><a class="header" href="#71-http-server">7.1 HTTP Server</a></h3>
+<p><strong>HTTP (HyperText Transfer Protocol)</strong> web pages serve karne ke liye use hota hai. <strong>HTTPS</strong> iska secure version hai (TLS/SSL encryption ke saath).</p>
+<ul>
+<li><strong>Default Port:</strong> HTTP = <code>80</code>, HTTPS = <code>443</code></li>
+<li><strong>Transport:</strong> TCP</li>
+<li><strong>Common software:</strong> Apache, Nginx, Microsoft IIS</li>
+</ul>
+<p><strong>Kaise kaam karta hai:</strong></p>
+<ol>
+<li>Browser (client) server ko ek <strong>HTTP request</strong> bhejta hai (jaise <code>GET /index.html</code>).</li>
+<li>Server request process karke <strong>HTTP response</strong> bhejta hai — usme status code (jaise <code>200 OK</code>, <code>404 Not Found</code>) aur content (HTML, image, JSON) hota hai.</li>
+<li>Browser content ko render karta hai.</li>
+</ol>
+<p><strong>Common methods:</strong> <code>GET</code> (data lena), <code>POST</code> (data bhejna), <code>PUT</code> (update), <code>DELETE</code> (delete).</p>
+<h3 id="72-mail-server"><a class="header" href="#72-mail-server">7.2 Mail Server</a></h3>
+<p>Email bhejne aur receive karne ke liye alag-alag protocols use hote hain:</p>
+<div class="table-wrapper"><table><thead><tr><th>Protocol</th><th>Kaam</th><th>Default Port</th></tr></thead><tbody>
+<tr><td><strong>SMTP</strong></td><td>Mail <strong>bhejna</strong> (send)</td><td>25 (587 with auth/TLS)</td></tr>
+<tr><td><strong>POP3</strong></td><td>Mail <strong>download</strong> karke server se hatana</td><td>110 (995 secure)</td></tr>
+<tr><td><strong>IMAP</strong></td><td>Mail server par rakh kar <strong>sync</strong> karna (multiple devices)</td><td>143 (993 secure)</td></tr>
+</tbody></table>
+</div>
+<p><strong>Kaise kaam karta hai (simple flow):</strong></p>
+<ol>
+<li>Aap email bhejte hain → aapka mail client <strong>SMTP</strong> se sender's mail server ko deta hai.</li>
+<li>Sender's server <strong>SMTP</strong> se receiver ke mail server ko deliver karta hai (DNS ka <strong>MX record</strong> dekh kar).</li>
+<li>Receiver apne mail ko <strong>IMAP</strong> ya <strong>POP3</strong> se download/read karta hai.</li>
+</ol>
+<p><strong>Common software:</strong> Postfix, Sendmail, Microsoft Exchange.</p>
+<h3 id="73-ftp-server"><a class="header" href="#73-ftp-server">7.3 FTP Server</a></h3>
+<p><strong>FTP (File Transfer Protocol)</strong> files transfer (upload/download) karne ke liye use hota hai.</p>
+<ul>
+<li><strong>Default Ports:</strong> <code>21</code> (control/commands), <code>20</code> (data transfer in active mode)</li>
+<li><strong>Transport:</strong> TCP</li>
+<li><strong>Modes:</strong> Active aur Passive (Passive firewall/NAT ke peeche better chalta hai).</li>
+<li><strong>Secure versions:</strong> <strong>FTPS</strong> (FTP over SSL/TLS), <strong>SFTP</strong> (SSH File Transfer Protocol — port <code>22</code>, alag protocol hai).</li>
+</ul>
+<p><strong>Kaise kaam karta hai:</strong></p>
+<ol>
+<li>Client server se port 21 par connect karke login karta hai (username/password ya anonymous).</li>
+<li>Commands control connection par jaate hain (<code>LIST</code>, <code>RETR</code> download, <code>STOR</code> upload).</li>
+<li>Actual file data alag data connection par transfer hoti hai.</li>
+</ol>
+<p><strong>Common software:</strong> vsftpd, ProFTPD, FileZilla Server.</p>
+<h3 id="74-nfs-server"><a class="header" href="#74-nfs-server">7.4 NFS Server</a></h3>
+<p><strong>NFS (Network File System)</strong> ek protocol hai jisse aap <strong>remote server ki directory ko apne local system par mount</strong> kar sakte hain — aisa lagega jaise file local hi hai. Yeh mostly <strong>Linux/Unix</strong> environments mein use hota hai.</p>
+<ul>
+<li><strong>Default Port:</strong> <code>2049</code></li>
+<li><strong>Transport:</strong> TCP / UDP</li>
+</ul>
+<p><strong>Kaise kaam karta hai:</strong></p>
+<ol>
+<li>
+<p>Server par ek directory <strong>export</strong> ki jaati hai (<code>/etc/exports</code> file mein define).</p>
+</li>
+<li>
+<p>Client us share ko <code>mount</code> karta hai:</p>
+<pre><code>mount server_ip:/shared_folder /mnt/local_folder
+</code></pre>
+</li>
+<li>
+<p>Ab client us folder ko aise use karta hai jaise woh apni hi local disk ho — read/write directly network par hota hai.</p>
+</li>
+</ol>
+<p><strong>Use case:</strong> Shared storage, centralized files, home directories across many machines.</p>
+<h3 id="75-database-server-sample"><a class="header" href="#75-database-server-sample">7.5 Database Server (sample)</a></h3>
+<p><strong>Database server</strong> structured data ko store, manage aur queries ke through access dene ke liye hota hai. Client <strong>SQL</strong> (Structured Query Language) bhej kar data maangta/badalta hai.</p>
+<div class="table-wrapper"><table><thead><tr><th>Database</th><th>Default Port</th><th>Type</th></tr></thead><tbody>
+<tr><td>MySQL / MariaDB</td><td>3306</td><td>Relational (SQL)</td></tr>
+<tr><td>PostgreSQL</td><td>5432</td><td>Relational (SQL)</td></tr>
+<tr><td>Microsoft SQL Server</td><td>1433</td><td>Relational (SQL)</td></tr>
+<tr><td>MongoDB</td><td>27017</td><td>NoSQL (document)</td></tr>
+<tr><td>Redis</td><td>6379</td><td>NoSQL (key-value)</td></tr>
+</tbody></table>
+</div>
+<p><strong>Kaise kaam karta hai (MySQL example):</strong></p>
+<ol>
+<li>
+<p>Client (app ya tool) database server se connect karta hai (host, port, username, password).</p>
+</li>
+<li>
+<p>Client ek SQL query bhejta hai:</p>
+<pre><code>SELECT name, email FROM users WHERE city = 'Delhi';
+</code></pre>
+</li>
+<li>
+<p>Database server query process karta hai, data dhoondta hai, aur <strong>result set</strong> wapas bhejta hai.</p>
+</li>
+<li>
+<p>Connection band hone tak client aur queries bhej sakta hai.</p>
+</li>
+</ol>
+<p><strong>Basic SQL operations (CRUD):</strong></p>
+<pre><code>-- Create
+INSERT INTO users (name, city) VALUES ('Aman', 'Mumbai');
+-- Read
+SELECT * FROM users;
+-- Update
+UPDATE users SET city = 'Pune' WHERE name = 'Aman';
+-- Delete
+DELETE FROM users WHERE name = 'Aman';
+</code></pre>
+<hr />
+<h2 id="8-questionnaire-practice-questions"><a class="header" href="#8-questionnaire-practice-questions">8. Questionnaire (Practice Questions)</a></h2>
+<h3 id="a-bridge--switch"><a class="header" href="#a-bridge--switch">A. Bridge &amp; Switch</a></h3>
+<ol>
+<li>Bridge OSI model ke kis layer par kaam karta hai?</li>
+<li>Switch aur Hub mein 3 main differences likhiye.</li>
+<li>"Flooding" kya hai aur switch ise kab karta hai?</li>
+<li>CAM/MAC address table ka kya kaam hai?</li>
+<li>Full-duplex aur half-duplex mein kya antar hai?</li>
+</ol>
+<h3 id="b-mac-addressing"><a class="header" href="#b-mac-addressing">B. MAC Addressing</a></h3>
+<ol start="6">
+<li>MAC address kitne bits ka hota hai? Iska format example sahit likhiye.</li>
+<li>Broadcast MAC address kya hota hai?</li>
+<li>OUI ka full form aur kaam batayein.</li>
+<li>MAC address aur IP address mein 3 differences likhiye.</li>
+</ol>
+<h3 id="c-ip-addressing"><a class="header" href="#c-ip-addressing">C. IP Addressing</a></h3>
+<ol start="10">
+<li>Class A, B, C ke default subnet masks likhiye.</li>
+<li>Private IP ranges (RFC 1918) likhiye.</li>
+<li>NAT kya hai aur kyun zaroori hai?</li>
+<li><code>127.0.0.1</code> ka kya matlab hai?</li>
+<li>IPv4 aur IPv6 mein kitne bits ka difference hai?</li>
+</ol>
+<h3 id="d-subnetting"><a class="header" href="#d-subnetting">D. Subnetting</a></h3>
+<ol start="15">
+<li><code>/26</code> subnet mein kitne usable hosts honge?</li>
+<li><code>255.255.255.0</code> ko CIDR notation mein likhiye.</li>
+<li>Hosts per subnet ka formula kya hai aur <code>−2</code> kyun karte hain?</li>
+<li><code>192.168.10.0/27</code> ke pehle do subnets aur unke broadcast address nikaaliye.</li>
+</ol>
+<h3 id="e-ping--protocols"><a class="header" href="#e-ping--protocols">E. Ping &amp; Protocols</a></h3>
+<ol start="19">
+<li>Ping kis protocol ko use karta hai?</li>
+<li>ARP ka kya kaam hai? Ek example dijiye.</li>
+<li>TTL kya hota hai aur kyun zaroori hai?</li>
+<li>TCP aur UDP mein kya antar hai?</li>
+<li>SMTP, POP3, aur IMAP mein kya farak hai?</li>
+<li>HTTP ke 4 common methods likhiye.</li>
+<li>FTP control aur data connection ke ports kya hain?</li>
+<li>NFS ka use case ek line mein samjhaiye.</li>
+<li>MySQL aur MongoDB ke default ports kya hain?</li>
+</ol>
+<hr />
+<h2 id="9-lab-exercises"><a class="header" href="#9-lab-exercises">9. Lab Exercises</a></h2>
+<blockquote>
+<p>Inhe aap apne computer (Linux/Windows) par ya <strong>Cisco Packet Tracer / GNS3 / VirtualBox</strong> jaise virtual lab tools par try kar sakte hain.</p>
+</blockquote>
+<h3 id="lab-1--mac--ip-basics"><a class="header" href="#lab-1--mac--ip-basics">Lab 1 — MAC &amp; IP basics</a></h3>
+<ul>
+<li><code>ipconfig /all</code> (Windows) ya <code>ip addr</code> / <code>ifconfig</code> (Linux) chalाiye.</li>
+<li>Apne system ka <strong>IP address</strong> , <strong>MAC address</strong> , <strong>subnet mask</strong> , aur <strong>default gateway</strong> note kijiye.</li>
+<li>Pata lagayein ki aapka IP private hai ya public.</li>
+</ul>
+<h3 id="lab-2--ping--arp"><a class="header" href="#lab-2--ping--arp">Lab 2 — Ping &amp; ARP</a></h3>
+<ul>
+<li>Apne gateway ko ping karein: <code>ping &lt;gateway-ip&gt;</code>.</li>
+<li>Ek public site ko ping karein: <code>ping google.com</code>.</li>
+<li>ARP table dekhein: <code>arp -a</code>. Note karein kis IP ka kaunsa MAC mila.</li>
+<li><code>tracert google.com</code> (Windows) ya <code>traceroute google.com</code> (Linux) chala kar har hop dekhiye.</li>
+</ul>
+<h3 id="lab-3--subnetting-practice"><a class="header" href="#lab-3--subnetting-practice">Lab 3 — Subnetting practice</a></h3>
+<ul>
+<li>Diye gaye network <code>172.16.0.0/16</code> ko <code>/20</code> subnets mein todiye.</li>
+<li>Pehle 4 subnets ke network address, usable range, aur broadcast address likhiye.</li>
+<li>Verify karne ke liye koi online subnet calculator se cross-check karein.</li>
+</ul>
+<h3 id="lab-4--switch-simulation-packet-tracer"><a class="header" href="#lab-4--switch-simulation-packet-tracer">Lab 4 — Switch simulation (Packet Tracer)</a></h3>
+<ul>
+<li>1 switch + 3 PCs ka topology banayein, sabko same subnet ke IP dein.</li>
+<li>Sabko ek dusre se ping karayein.</li>
+<li>Switch ki MAC address table dekhein (<code>show mac address-table</code>).</li>
+</ul>
+<h3 id="lab-5--http-server"><a class="header" href="#lab-5--http-server">Lab 5 — HTTP Server</a></h3>
+<ul>
+<li>
+<p>Python se quick HTTP server chalaiye:</p>
+<pre><code>python3 -m http.server 8080
+</code></pre>
+</li>
+<li>
+<p>Browser mein <code>http://localhost:8080</code> kholiye.</p>
+</li>
+<li>
+<p>Browser ke Developer Tools (Network tab) mein request/response headers aur status code dekhiye.</p>
+</li>
+</ul>
+<h3 id="lab-6--database-server"><a class="header" href="#lab-6--database-server">Lab 6 — Database Server</a></h3>
+<ul>
+<li>MySQL ya PostgreSQL install karein (ya online sandbox use karein).</li>
+<li>Ek <code>users</code> table banayein aur CRUD operations (INSERT, SELECT, UPDATE, DELETE) practice karein.</li>
+<li><code>SELECT ... WHERE ...</code> ke saath filtering try karein.</li>
+</ul>
+<h3 id="lab-7--ftp--file-transfer"><a class="header" href="#lab-7--ftp--file-transfer">Lab 7 — FTP / File transfer</a></h3>
+<ul>
+<li>Ek FTP server (jaise vsftpd / FileZilla Server) setup karein ya public test server use karein.</li>
+<li>Client se ek file upload aur download karke dekhiye.</li>
+</ul>
+<h3 id="lab-8--nfs-linux"><a class="header" href="#lab-8--nfs-linux">Lab 8 — NFS (Linux)</a></h3>
+<ul>
+<li>Ek Linux machine par <code>/srv/share</code> directory export karein (<code>/etc/exports</code>).</li>
+<li>Doosri machine par use mount karke file create/read karein.</li>
+</ul>
+<hr />
+<h2 id="10-reference-links"><a class="header" href="#10-reference-links">10. Reference Links</a></h2>
+<blockquote>
+<p>Niche diye gaye links well-known, reliable sources hain. (Note: yeh document offline banaya gaya, isliye links ko khud verify zaroor karein.)</p>
+</blockquote>
+<h3 id="general-networking"><a class="header" href="#general-networking">General Networking</a></h3>
+<ul>
+<li>Cisco Networking Basics — https://www.cisco.com/c/en/us/solutions/small-business/resource-center/networking/networking-basics.html</li>
+<li>Cloudflare Learning Center — https://www.cloudflare.com/learning/</li>
+<li>GeeksforGeeks Computer Network — https://www.geeksforgeeks.org/computer-network-tutorials/</li>
+<li>Mozilla MDN — How the web works — https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web</li>
+</ul>
+<h3 id="bridge--switch"><a class="header" href="#bridge--switch">Bridge &amp; Switch</a></h3>
+<ul>
+<li>GeeksforGeeks — Network Devices — https://www.geeksforgeeks.org/network-devices-hub-repeater-bridge-switch-router-gateways/</li>
+</ul>
+<h3 id="mac--ip-addressing"><a class="header" href="#mac--ip-addressing">MAC &amp; IP Addressing</a></h3>
+<ul>
+<li>IEEE OUI lookup — https://standards-oui.ieee.org/</li>
+<li>RFC 1918 (Private IPs) — https://datatracker.ietf.org/doc/html/rfc1918</li>
+</ul>
+<h3 id="subnetting"><a class="header" href="#subnetting">Subnetting</a></h3>
+<ul>
+<li>Subnet Calculator — https://www.subnet-calculator.com/</li>
+<li>GeeksforGeeks — Subnetting — https://www.geeksforgeeks.org/introduction-to-subnetting/</li>
+</ul>
+<h3 id="ping--icmp--arp"><a class="header" href="#ping--icmp--arp">Ping / ICMP / ARP</a></h3>
+<ul>
+<li>RFC 792 (ICMP) — https://datatracker.ietf.org/doc/html/rfc792</li>
+<li>Cloudflare — What is ICMP — https://www.cloudflare.com/learning/ddos/glossary/internet-control-message-protocol-icmp/</li>
+</ul>
+<h3 id="protocols-http--mail--ftp--nfs--db"><a class="header" href="#protocols-http--mail--ftp--nfs--db">Protocols (HTTP / Mail / FTP / NFS / DB)</a></h3>
+<ul>
+<li>MDN HTTP — https://developer.mozilla.org/en-US/docs/Web/HTTP</li>
+<li>HTTP status codes — https://developer.mozilla.org/en-US/docs/Web/HTTP/Status</li>
+<li>Apache HTTP Server docs — https://httpd.apache.org/docs/</li>
+<li>Postfix (mail) — https://www.postfix.org/documentation.html</li>
+<li>vsftpd (FTP) — https://security.appspot.com/vsftpd.html</li>
+<li>NFS (Linux) — https://wiki.archlinux.org/title/NFS</li>
+<li>MySQL docs — https://dev.mysql.com/doc/</li>
+<li>PostgreSQL docs — https://www.postgresql.org/docs/</li>
+</ul>
+<h3 id="practice--labs"><a class="header" href="#practice--labs">Practice / Labs</a></h3>
+<ul>
+<li>Cisco Packet Tracer — https://www.netacad.com/courses/packet-tracer</li>
+<li>GNS3 — https://www.gns3.com/</li>
+<li>W3Schools SQL — https://www.w3schools.com/sql/</li>
+</ul>
+<hr />
+<p><em>Yeh document learning purpose ke liye banaya gaya hai. Networking ke concepts hands-on practice se sabse achhe samajh aate hain — isliye labs zaroor karein. Happy learning! 🙂</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="introduction.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="lab1-networking-services.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="introduction.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="lab1-networking-services.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>

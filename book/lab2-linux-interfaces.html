@@ -1,0 +1,822 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Lab 2 — Linux Interfaces - Linux Networking Labs</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "navy";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="introduction.html">Introduction</a></li><li class="chapter-item expanded affix "><li class="part-title">Foundations</li><li class="chapter-item expanded "><a href="primer-networking-basics.html"><strong aria-hidden="true">1.</strong> Primer — Networking Basics</a></li><li class="chapter-item expanded affix "><li class="part-title">Hands-On Labs</li><li class="chapter-item expanded "><a href="lab1-networking-services.html"><strong aria-hidden="true">2.</strong> Lab 1 — Linux Networking Services</a></li><li class="chapter-item expanded "><a href="lab2-linux-interfaces.html" class="active"><strong aria-hidden="true">3.</strong> Lab 2 — Linux Interfaces</a></li><li class="chapter-item expanded "><a href="lab3-bandwidth-chaos.html"><strong aria-hidden="true">4.</strong> Lab 3 — Bandwidth, Shaping & Chaos</a></li><li class="chapter-item expanded "><a href="lab4-tunnels-dns-dhcp.html"><strong aria-hidden="true">5.</strong> Lab 4 — Tunnels, DNS & DHCP</a></li><li class="chapter-item expanded "><a href="lab5-vpn-ipsec-ssl.html"><strong aria-hidden="true">6.</strong> Lab 5 — VPNs (IPSec & SSL/TLS)</a></li><li class="chapter-item expanded "><a href="lab6-ovs-ovn-openflow.html"><strong aria-hidden="true">7.</strong> Lab 6 — OVS, OVN, OpenFlow</a></li><li class="chapter-item expanded "><a href="lab7-frr-nftables-conntrack.html"><strong aria-hidden="true">8.</strong> Lab 7 — FRR, nftables, conntrack</a></li><li class="chapter-item expanded "><a href="lab8-tls-pki.html"><strong aria-hidden="true">9.</strong> Lab 8 — TLS/PKI & Certificates</a></li><li class="chapter-item expanded affix "><li class="part-title">Assessment</li><li class="chapter-item expanded "><a href="final-exam.html"><strong aria-hidden="true">10.</strong> Final Exam (4 Hours)</a></li><li class="chapter-item expanded affix "><li class="part-title">Appendix</li><li class="chapter-item expanded "><a href="appendix-services-detailed.html"><strong aria-hidden="true">11.</strong> Appendix — Networking Services</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Linux Networking Labs</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs/edit/main/src/src/lab2-linux-interfaces.md" title="Suggest an edit" aria-label="Suggest an edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="linux-interfaces-lab--scenario--hints-edition-hinglish"><a class="header" href="#linux-interfaces-lab--scenario--hints-edition-hinglish">Linux Interfaces Lab — Scenario &amp; Hints Edition (Hinglish)</a></h1>
+<blockquote>
+<p>Series ka agla lab: <strong>Linux network interfaces aur unke types</strong>. Hum <strong>veth, bridges (STP on/off), bonds (multiple modes), VLANs (802.1Q + VLAN-aware bridge), tap/tun</strong> , aur bonus mein <strong>macvlan/ipvlan</strong> explore karenge — sab <strong>stock kernel</strong> par.</p>
+<p>Format wahi: har scenario → <strong>🎯 problem</strong> , <strong>📋 requirements</strong> , <strong>✅ success criteria</strong> , phir <strong>💡 progressive hints</strong> (collapsible). End mein <strong>Appendix: Solution Sketches</strong>. Pehle khud try karo, atko to hint kholo.</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of Contents</a></h2>
+<ol start="0">
+<li>Setup, Conventions &amp; Interface Primer</li>
+<li>Scenario A — veth pairs (virtual cables)</li>
+<li>Scenario B — Linux Bridge (software switch)</li>
+<li>Scenario C — Bridge + STP (loop prevention, on/off)</li>
+<li>Scenario D — VLANs (802.1Q + VLAN-aware bridge)</li>
+<li>Scenario E — Bonding: active-backup (failover)</li>
+<li>Scenario F — Bonding: balance-rr &amp; 802.3ad/LACP</li>
+<li>Scenario G — TAP &amp; TUN devices</li>
+<li>Scenario H (Bonus) — macvlan &amp; ipvlan</li>
+<li>Capstone — Bonded uplink + VLAN-aware bridge</li>
+<li>Appendix: Solution Sketches (spoilers!)</li>
+<li>Reference Links</li>
+</ol>
+<hr />
+<h2 id="0-setup-conventions--interface-primer"><a class="header" href="#0-setup-conventions--interface-primer">0. Setup, Conventions &amp; Interface Primer</a></h2>
+<h3 id="environment"><a class="header" href="#environment">Environment</a></h3>
+<ul>
+<li><strong>Best for single laptop:</strong> Most of these labs <strong>network namespaces + veth</strong> par chal jaati hain (koi extra VM nahi). Bonds/VLAN-aware bridge ke liye namespaces still kaafi hain.</li>
+<li><strong>VMs:</strong> Agar real NICs/LACP feel chahiye to KVM/VirtualBox par 1 VM with multiple virtual NICs.</li>
+<li>Kernel modules kabhi-kabhi load karne padte hain: <code>bonding</code>, <code>8021q</code>, <code>tun</code>, <code>br_netfilter</code>. (<code>modprobe &lt;name&gt;</code>)</li>
+</ul>
+<h3 id="tools-youll-lean-on"><a class="header" href="#tools-youll-lean-on">Tools you'll lean on</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Tool</th><th>Kaam</th></tr></thead><tbody>
+<tr><td><code>ip link</code> / <code>ip addr</code> (iproute2)</td><td>interfaces banana, type set, up/down</td></tr>
+<tr><td><code>bridge</code></td><td>bridge ports, STP, VLAN filtering (vlan-aware)</td></tr>
+<tr><td><code>ip netns</code> + <code>veth</code></td><td>virtual hosts + virtual cables</td></tr>
+<tr><td><code>/proc/net/bonding/&lt;bond&gt;</code></td><td>bond ka live status</td></tr>
+<tr><td><code>nmcli</code> (Rocky) / Netplan (Ubuntu)</td><td>persistence</td></tr>
+<tr><td><code>tcpdump</code>, <code>ping</code>, <code>ss</code></td><td>verify/observe</td></tr>
+</tbody></table>
+</div>
+<h3 id="quick-interface-type-primer-padh-lo-scenario-isi-par-bante-hain"><a class="header" href="#quick-interface-type-primer-padh-lo-scenario-isi-par-bante-hain">Quick interface-type primer (padh lo, scenario isi par bante hain)</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Interface</th><th>Yeh kya hai (1-line)</th><th>Typical use</th></tr></thead><tbody>
+<tr><td><strong>veth</strong></td><td>Virtual ethernet <strong>pair</strong> — ek sira andar, ek bahar; ek "cable" jaisa</td><td>namespaces/containers ko jodna</td></tr>
+<tr><td><strong>bridge</strong></td><td>Software <strong>Layer-2 switch</strong></td><td>VMs/containers/ports ko ek L2 segment mein jodna</td></tr>
+<tr><td><strong>STP</strong></td><td>Spanning Tree Protocol — bridge loops todta hai</td><td>redundant links par loop/broadcast storm rokna</td></tr>
+<tr><td><strong>bond</strong></td><td>Multiple NICs ko ek logical interface</td><td>redundancy (failover) ya throughput aggregation</td></tr>
+<tr><td><strong>VLAN (802.1Q)</strong></td><td>Ek physical link par <strong>tagged</strong> virtual LANs</td><td>ek wire par kai logical networks</td></tr>
+<tr><td><strong>VLAN-aware bridge</strong></td><td>Bridge jo VLAN tags samajhta hai (per-port VLAN)</td><td>trunk/access ports, switch jaisa behaviour</td></tr>
+<tr><td><strong>TAP</strong></td><td>Virtual <strong>L2</strong> device (Ethernet frames userspace ko)</td><td>VMs (qemu/kvm), VPN (L2)</td></tr>
+<tr><td><strong>TUN</strong></td><td>Virtual <strong>L3</strong> device (IP packets userspace ko)</td><td>VPNs (OpenVPN, WireGuard-style L3)</td></tr>
+<tr><td><strong>macvlan</strong></td><td>Ek physical NIC par kai <strong>MAC</strong> addresses/interfaces</td><td>containers ko direct LAN presence</td></tr>
+<tr><td><strong>ipvlan</strong></td><td>macvlan jaisa par sab ek MAC share karte hain</td><td>jab switch port-security MAC limit kare</td></tr>
+</tbody></table>
+</div>
+<h3 id="warm-up"><a class="header" href="#warm-up">Warm-up</a></h3>
+<pre><code>ip -br link            # saare links + state
+ip -d link show &lt;dev&gt;  # detailed (type/kind dikhता hai: veth, bridge, bond, vlan...)
+bridge link            # bridge ports
+lsmod | egrep 'bonding|8021q|tun'   # modules loaded?
+</code></pre>
+<hr />
+<h2 id="1-scenario-a--veth-pairs-virtual-cables"><a class="header" href="#1-scenario-a--veth-pairs-virtual-cables">1. Scenario A — veth pairs (virtual cables)</a></h2>
+<h3 id="-the-scenario"><a class="header" href="#-the-scenario">🎯 The Scenario</a></h3>
+<p>Bina kisi physical NIC ke, ek laptop par do "machines" banao jo ek <strong>virtual cable</strong> se directly jude hon aur ek dusre ko ping karein. Yeh saare aage ke labs ki neev (foundation) hai.</p>
+<ul>
+<li><strong>host1</strong> namespace → IP <code>192.168.50.1/24</code></li>
+<li><strong>host2</strong> namespace → IP <code>192.168.50.2/24</code></li>
+<li>Ek veth pair = unke beech ka "cable".</li>
+</ul>
+<h3 id="-requirements"><a class="header" href="#-requirements">📋 Requirements</a></h3>
+<ol>
+<li>Do namespaces, ek veth pair (do sire).</li>
+<li>Har sira correct namespace mein, IP assign, link up.</li>
+<li><code>lo</code> bhi up karo (warna kuch tools complain karenge).</li>
+</ol>
+<h3 id="-success-criteria"><a class="header" href="#-success-criteria">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip netns exec host1 ping -c2 192.168.50.2</code> works.</li>
+<li><code>ip -d link show</code> veth ka peer dikhaye.</li>
+</ul>
+<h3 id="-hints"><a class="header" href="#-hints">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>veth <strong>hamesha pair</strong> mein banta hai — do ends, ek "cable" ki tarah. Ek end ek namespace mein, doosra dusre mein daal do.</li>
+<li>Namespace ke andar interface ko alag se <strong>up</strong> + <strong>IP</strong> dena padta hai; bahar wale commands <code>ip netns exec &lt;ns&gt; ...</code> se chalते hain.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Banao: <code>ip link add &lt;a&gt; type veth peer name &lt;b&gt;</code>.</li>
+<li>Move: <code>ip link set &lt;a&gt; netns &lt;ns&gt;</code>.</li>
+<li>Inside ns: <code>ip netns exec &lt;ns&gt; ip addr add ...</code>, <code>... ip link set &lt;dev&gt; up</code>, <code>... ip link set lo up</code>.</li>
+<li>Verify: <code>ping</code>, <code>ip -d link show</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>1. ip netns add host1 ; ip netns add host2
+2. ip link add v1 type veth peer name v2
+3. ip link set v1 netns host1 ; ip link set v2 netns host2
+4. host1: addr 192.168.50.1/24 on v1, up v1, up lo
+5. host2: addr 192.168.50.2/24 on v2, up v2, up lo
+6. ping across
+</code></pre>
+<p>Details → Appendix A.</p>
+<hr />
+<h2 id="2-scenario-b--linux-bridge-software-switch"><a class="header" href="#2-scenario-b--linux-bridge-software-switch">2. Scenario B — Linux Bridge (software switch)</a></h2>
+<h3 id="-the-scenario-1"><a class="header" href="#-the-scenario-1">🎯 The Scenario</a></h3>
+<p>Ab teen "machines" ko ek <strong>software switch (Linux bridge)</strong> se jodo — jaise ek real switch ke 3 ports par 3 PCs lagे hon. Sab ek hi subnet par, sab ek dusre ko ping kar sakein.</p>
+<ul>
+<li><strong>br0</strong> = software switch</li>
+<li>3 namespaces <strong>h1/h2/h3</strong> , IPs <code>10.0.0.1/2/3 /24</code></li>
+<li>Har host ka veth ka ek sira host namespace mein, doosra sira <strong>br0 ka port</strong> banega.</li>
+</ul>
+<h3 id="-requirements-1"><a class="header" href="#-requirements-1">📋 Requirements</a></h3>
+<ol>
+<li>Ek bridge <code>br0</code> banao aur up karo.</li>
+<li>3 veth pairs; host-side namespaces mein, switch-side <code>br0</code> ke ports.</li>
+<li>Saare hosts ek dusre ko ping karein (full mesh via bridge).</li>
+<li><strong>Bonus:</strong> bridge ka MAC/forwarding table (FDB) dekho.</li>
+</ol>
+<h3 id="-success-criteria-1"><a class="header" href="#-success-criteria-1">✅ Success Criteria</a></h3>
+<ul>
+<li><code>h1 → ping h2</code>, <code>h1 → ping h3</code> dono works.</li>
+<li><code>bridge fdb show</code> ya <code>bridge link</code> mein ports dikhein, learned MACs dikhein.</li>
+</ul>
+<h3 id="-hints-1"><a class="header" href="#-hints-1">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Linux bridge ek <strong>L2 switch</strong> hai. Jo interface bridge ka "port" banta hai, uske paas khud IP <strong>nahi</strong> chahiye — woh sirf frames forward karta hai. IP hosts ke andar wale ends par hota hai.</li>
+<li>Pattern: har host ke liye ek veth pair → ek sira host namespace mein (IP yahaan), doosra sira <strong>bridge se attach</strong> (master = br0).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Bridge banao: <code>ip link add name br0 type bridge</code> → <code>ip link set br0 up</code>.</li>
+<li>Port attach: <code>ip link set &lt;veth-end&gt; master br0</code> → us end ko <code>up</code> karo (IP mat do).</li>
+<li>Host end: namespace mein move + IP + up (Scenario A jaisa).</li>
+<li>Inspect: <code>bridge link</code>, <code>bridge fdb show</code>, <code>ip -d link show br0</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>1. br0 banao + up
+2. for each host h1,h2,h3:
+     - netns add h&lt;n&gt;
+     - veth pair: hN-in (host side) &lt;-&gt; hN-br (bridge side)
+     - hN-in -&gt; netns hN ; addr 10.0.0.N/24 ; up ; up lo
+     - hN-br -&gt; master br0 ; up
+3. ping mesh ; bridge fdb show
+</code></pre>
+<p>Details → Appendix B.</p>
+<hr />
+<h2 id="3-scenario-c--bridge--stp-loop-prevention-onoff"><a class="header" href="#3-scenario-c--bridge--stp-loop-prevention-onoff">3. Scenario C — Bridge + STP (loop prevention, on/off)</a></h2>
+<h3 id="-the-scenario-2"><a class="header" href="#-the-scenario-2">🎯 The Scenario</a></h3>
+<p>Do bridges <strong>br0</strong> aur <strong>br1</strong> ko <strong>do</strong> parallel links se jodo (redundancy ke liye). Lekin do parallel L2 links = <strong>loop</strong> = <strong>broadcast storm</strong> (network tabaah). Ab:</p>
+<ul>
+<li><strong>Part 1 (STP OFF):</strong> Loop banao aur observe karo storm/duplicate behaviour (controlled way mein — chhota setup).</li>
+<li><strong>Part 2 (STP ON):</strong> STP enable karke dekho ki ek redundant link <strong>blocking</strong> state mein chala jaata hai (loop tut jaata hai), aur ek link fail hone par dusra activate ho jaata hai.</li>
+</ul>
+<h3 id="-requirements-2"><a class="header" href="#-requirements-2">📋 Requirements</a></h3>
+<ol>
+<li><code>br0</code> aur <code>br1</code>, do veth pairs se connected (double link → potential loop).</li>
+<li>STP OFF rakh kar loop ka effect samjho (ek broadcast/ping se duplicate replies ya high traffic).</li>
+<li>STP ON karo dono bridges par; dekho ports ke STP states (forwarding/blocking).</li>
+<li>Ek link down karke failover observe karo.</li>
+</ol>
+<blockquote>
+<p>⚠️ Loop ko hamesha <strong>isolated lab</strong> (namespaces) mein test karo — kisi production/office switch se mat jodo.</p>
+</blockquote>
+<h3 id="-success-criteria-2"><a class="header" href="#-success-criteria-2">✅ Success Criteria</a></h3>
+<ul>
+<li>STP OFF: loop ka effect dikhe (e.g. <code>tcpdump</code> par broadcast flood / duplicate ARP).</li>
+<li>STP ON: ek port <code>blocking</code>/<code>disabled</code>, doosra <code>forwarding</code>; <code>bridge link</code> ya STP state output mein clear.</li>
+<li>Active link down → blocked link kuch der mein forwarding ban jaaye.</li>
+</ul>
+<h3 id="-hints-2"><a class="header" href="#-hints-2">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Do bridges ko do cables se jodoge to L2 loop ban jaata hai. STP ka kaam: ek <strong>root bridge</strong> chunना aur redundant paths ko <strong>block</strong> karke ek loop-free tree banana.</li>
+<li>STP bridge banate waqt ya baad mein enable hota hai. Convergence mein kuch seconds lagते hain (classic STP), isliye failover instant nahi hoga.</li>
+<li>Effect dekhne ke liye <code>tcpdump</code> se broadcast (ARP) traffic observe karna sabse intuitive hai.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>STP control: bridge banate waqt <code>ip link add name br0 type bridge stp_state 1</code> (1=on, 0=off). Ya baad mein: <code>ip link set br0 type bridge stp_state 1</code>.</li>
+<li>Forwarding delay/priority bhi set ho sakta hai: <code>... type bridge forward_delay &lt;cs&gt; priority &lt;n&gt;</code>.</li>
+<li>Port/STP state dekho: <code>bridge -d link show</code>, ya <code>ip -d link show br0</code> (stp_state), kuch distros par <code>brctl showstp br0</code> (legacy <code>bridge-utils</code>).</li>
+<li>Loop observe: <code>tcpdump -i &lt;port&gt; arp</code> while pinging broadcast/another host.</li>
+<li>Link down/up: <code>ip link set &lt;veth-end&gt; down/up</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>1. br0, br1 banao (pehle stp_state 0 -&gt; OFF)
+2. veth pairs x2: (l1a&lt;-&gt;l1b) aur (l2a&lt;-&gt;l2b)
+     l1a-&gt;br0, l1b-&gt;br1, l2a-&gt;br0, l2b-&gt;br1   (do parallel links = loop)
+3. attach hosts ek-ek dono bridges par, IPs do, ping/broadcast -&gt; tcpdump se storm dekho
+4. STP ON: ip link set br0 type bridge stp_state 1 (same for br1)
+5. wait convergence -&gt; bridge -d link show -&gt; ek port blocking
+6. forwarding port wala link down karo -&gt; blocked port forwarding banta hai (failover)
+</code></pre>
+<p>Details → Appendix C.</p>
+<hr />
+<h2 id="4-scenario-d--vlans-8021q--vlan-aware-bridge"><a class="header" href="#4-scenario-d--vlans-8021q--vlan-aware-bridge">4. Scenario D — VLANs (802.1Q + VLAN-aware bridge)</a></h2>
+<h3 id="-the-scenario-3"><a class="header" href="#-the-scenario-3">🎯 The Scenario</a></h3>
+<p>Ek hi physical link par do logical networks chahiye — <strong>VLAN 10 (Sales)</strong> aur <strong>VLAN 20 (Tech)</strong> — taaki traffic isolated rahe.</p>
+<p>Do parts:</p>
+<ul>
+<li><strong>Part 1 (802.1Q sub-interfaces):</strong> Ek interface par tagged sub-interfaces <code>eth0.10</code> aur <code>eth0.20</code> banao; har VLAN apne subnet par. Same VLAN wale baat karein, alag VLAN wale nahi (bina router ke).</li>
+<li><strong>Part 2 (VLAN-aware bridge):</strong> Ek bridge ko <strong>VLAN filtering</strong> ke saath chalao — kuch ports <strong>access</strong> (untagged, ek VLAN) aur ek port <strong>trunk</strong> (tagged, multiple VLANs) — bilkul real managed switch jaisa.</li>
+</ul>
+<h3 id="-requirements-3"><a class="header" href="#-requirements-3">📋 Requirements</a></h3>
+<ol>
+<li>Part 1: <code>eth0.10</code> (VLAN 10, e.g. <code>192.168.10.x/24</code>) aur <code>eth0.20</code> (VLAN 20, <code>192.168.20.x/24</code>).</li>
+<li>Part 2: VLAN-aware bridge; port1 = access VLAN 10, port2 = access VLAN 20, port3 = trunk (10 &amp; 20 tagged).</li>
+<li>Verify: same-VLAN hosts ping karein; cross-VLAN na karein (jab tak router/SVI na ho).</li>
+</ol>
+<h3 id="-success-criteria-3"><a class="header" href="#-success-criteria-3">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip -d link show eth0.10</code> → VLAN id 10 dikhe.</li>
+<li>VLAN-aware bridge: <code>bridge vlan show</code> mein per-port VLAN membership (PVID/tagged) dikhe.</li>
+<li>Same VLAN ping ✅, cross VLAN ❌.</li>
+</ul>
+<h3 id="-hints-3"><a class="header" href="#-hints-3">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>VLAN = ek physical link par traffic par <strong>tag</strong> lagana (802.1Q). Tagged sub-interface (<code>eth0.10</code>) traffic ko VLAN 10 ka tag deता hai.</li>
+<li>VLAN-aware bridge real switch jaisa hai: har <strong>port</strong> ka apna <strong>PVID</strong> (untagged/access VLAN) ho sakta hai, ya port <strong>trunk</strong> ho (multiple VLANs tagged). Iske liye bridge par <strong>vlan_filtering 1</strong> chahiye.</li>
+<li>Cross-VLAN communication ke liye L3 routing chahiye — abhi intentionally <strong>nahi</strong> hai (isolation prove karna hai).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Module: <code>modprobe 8021q</code> (agar zaroori).</li>
+<li>Sub-interface: <code>ip link add link eth0 name eth0.10 type vlan id 10</code> → addr + up.</li>
+<li>VLAN-aware bridge: <code>ip link add br0 type bridge vlan_filtering 1</code>.</li>
+<li>Per-port VLAN: <code>bridge vlan add dev &lt;port&gt; vid &lt;id&gt; pvid untagged</code> (access) vs <code>bridge vlan add dev &lt;port&gt; vid &lt;id&gt;</code> (trunk/tagged, repeat for each vid).</li>
+<li>Inspect: <code>bridge vlan show</code>, <code>ip -d link show &lt;vlanif&gt;</code>, <code>tcpdump -e -i &lt;trunk&gt;</code> (tags dikhenge).</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>PART 1 (sub-interfaces):
+  eth0.10 (vlan id 10) addr 192.168.10.1/24
+  eth0.20 (vlan id 20) addr 192.168.20.1/24
+  (peer end par bhi matching tagged subifs; same vlan -&gt; ping; cross -&gt; fail)
+
+PART 2 (vlan-aware bridge):
+  ip link add br0 type bridge vlan_filtering 1 ; up
+  attach port1,port2,port3 (master br0)
+  bridge vlan add dev port1 vid 10 pvid untagged   # access vlan 10
+  bridge vlan add dev port2 vid 20 pvid untagged   # access vlan 20
+  bridge vlan add dev port3 vid 10 ; bridge vlan add dev port3 vid 20   # trunk
+  bridge vlan show
+</code></pre>
+<p>Details → Appendix D.</p>
+<hr />
+<h2 id="5-scenario-e--bonding-active-backup-failover"><a class="header" href="#5-scenario-e--bonding-active-backup-failover">5. Scenario E — Bonding: active-backup (failover)</a></h2>
+<h3 id="-the-scenario-4"><a class="header" href="#-the-scenario-4">🎯 The Scenario</a></h3>
+<p>Server ke do NICs hain (lab mein do veth/dummy interfaces). Inhe ek <strong>bond (bond0)</strong> mein jodo <strong>active-backup</strong> mode mein — ek active rahe, doosra standby. Active link fail ho to traffic bina drop ke standby par switch ho jaaye (high availability).</p>
+<h3 id="-requirements-4"><a class="header" href="#-requirements-4">📋 Requirements</a></h3>
+<ol>
+<li><code>bond0</code> mode <strong>active-backup</strong> , do slave interfaces.</li>
+<li>bond0 par ek IP, ping chalता rahe.</li>
+<li>Active slave ko down karo → bond automatically dusre slave par switch kare, ping (mostly) continue rahe.</li>
+<li><strong>Bonus:</strong> miimon (link monitoring interval) set karo.</li>
+</ol>
+<blockquote>
+<p>Lab mein "real NIC failure" ke liye do veth pairs (har bond slave ek veth ka ek sira) use kar sakte ho, doosra sira ek bridge/peer namespace par — taaki down/up se failover trigger ho.</p>
+</blockquote>
+<h3 id="-success-criteria-4"><a class="header" href="#-success-criteria-4">✅ Success Criteria</a></h3>
+<ul>
+<li><code>/proc/net/bonding/bond0</code> mode = active-backup, currently active slave dikhe.</li>
+<li>Active slave <code>down</code> → active slave field badal jaaye; <code>ping</code> minimal/no loss ke saath continue.</li>
+</ul>
+<h3 id="-hints-4"><a class="header" href="#-hints-4">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Bond = kai physical interfaces ko ek <strong>logical interface (bond0)</strong> banata hai. IP bond0 par jaata hai, slaves par nahi.</li>
+<li><strong>active-backup</strong> : ek hi slave active, baaki standby. Switch par koi special config nahi chahiye (LACP ke ulٹ). Failover ke liye bond ko link monitor karna aata ho (miimon).</li>
+<li>Slaves bond mein add karne se pehle unhe <strong>down</strong> karna padta hai usually, phir master set hota hai.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Module: <code>modprobe bonding</code>.</li>
+<li>Banao: <code>ip link add bond0 type bond mode active-backup</code> (ya <code>miimon 100</code>).</li>
+<li>Slave add: slave <code>down</code> → <code>ip link set &lt;slaveX&gt; master bond0</code> → up bond0.</li>
+<li>IP: <code>ip addr add ... dev bond0</code> ; <code>ip link set bond0 up</code>.</li>
+<li>Status: <code>cat /proc/net/bonding/bond0</code>.</li>
+<li>Failover test: <code>ip link set &lt;active-slave&gt; down</code> while <code>ping</code> running.</li>
+<li>(nmcli alt: <code>nmcli con add type bond ... bond.options "mode=active-backup,miimon=100"</code>.)</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>1. modprobe bonding
+2. ip link add bond0 type bond mode active-backup miimon 100
+3. for slave in s1 s2: ip link set $slave down ; ip link set $slave master bond0
+4. ip addr add 10.20.0.1/24 dev bond0 ; ip link set bond0 up
+5. cat /proc/net/bonding/bond0   (note active slave)
+6. start ping; ip link set &lt;active-slave&gt; down; watch failover
+</code></pre>
+<p>Details → Appendix E.</p>
+<hr />
+<h2 id="6-scenario-f--bonding-balance-rr--8023adlacp"><a class="header" href="#6-scenario-f--bonding-balance-rr--8023adlacp">6. Scenario F — Bonding: balance-rr &amp; 802.3ad/LACP</a></h2>
+<h3 id="-the-scenario-5"><a class="header" href="#-the-scenario-5">🎯 The Scenario</a></h3>
+<p>Ab redundancy se aage — <strong>throughput aggregation</strong>. Do modes try karo:</p>
+<ul>
+<li><strong>(F1) balance-rr (mode 0):</strong> packets round-robin dono slaves par — simple aggregation (switch support optional, lab-friendly).</li>
+<li><strong>(F2) 802.3ad / LACP (mode 4):</strong> industry-standard link aggregation jisme <strong>switch ko bhi LACP</strong> chalana padta hai (LAG/port-channel). Negotiation hota hai.</li>
+</ul>
+<h3 id="-requirements-5"><a class="header" href="#-requirements-5">📋 Requirements</a></h3>
+<ol>
+<li>F1: bond0 mode <code>balance-rr</code>, dono slaves active; traffic dono par distribute dikhe.</li>
+<li>F2: bond0 mode <code>802.3ad</code>, ek LACP rate/hash policy set; samajh lo ki yeh <strong>dono ends</strong> (server + switch) ki sehmati maangta hai.</li>
+<li>Verify slave activity / bond state.</li>
+</ol>
+<h3 id="-success-criteria-5"><a class="header" href="#-success-criteria-5">✅ Success Criteria</a></h3>
+<ul>
+<li>balance-rr: <code>/proc/net/bonding/bond0</code> dono slaves "up"; <code>tcpdump</code> par traffic dono interfaces par.</li>
+<li>802.3ad: bonding file mein <strong>Aggregator</strong> info, LACP partner/actor details (lab switch ke bina partner negotiate nahi karega — yeh samjho).</li>
+</ul>
+<h3 id="-hints-5"><a class="header" href="#-hints-5">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li><strong>balance-rr</strong> sabse simple aggregation hai — packets baari-baari slaves par. Out-of-order packet ka risk hota hai (TCP ko thoda pasand nahi), par lab demo ke liye easy.</li>
+<li><strong>802.3ad (LACP)</strong> "proper" link aggregation hai: server aur switch dono LACP frames exchange karke aggregator banate hain. Iska matlab — sirf server par config kaafi nahi, <strong>switch side LAG</strong> bhi chahiye. Bina switch ke aap config dekh sakte ho par full negotiation nahi hoga.</li>
+<li>Traffic kis slave par jaaye, yeh <strong>xmit_hash_policy</strong> decide karta hai (layer2 / layer2+3 / layer3+4).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>balance-rr: <code>ip link add bond0 type bond mode balance-rr miimon 100</code>.</li>
+<li>802.3ad: <code>ip link add bond0 type bond mode 802.3ad miimon 100 lacp_rate fast xmit_hash_policy layer3+4</code>.</li>
+<li>Slave add same as Scenario E (down → master → up).</li>
+<li>Inspect: <code>cat /proc/net/bonding/bond0</code> (Aggregator ID, partner MAC, per-slave state).</li>
+<li>Observe distribution: generate traffic (multiple flows) + <code>tcpdump -i &lt;slave&gt;</code> on each.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>F1 (balance-rr):
+  ip link add bond0 type bond mode balance-rr miimon 100
+  add 2 slaves (down-&gt;master-&gt;up) ; addr on bond0 ; up
+  cat /proc/net/bonding/bond0 ; tcpdump both slaves while sending traffic
+
+F2 (802.3ad):
+  ip link add bond0 type bond mode 802.3ad miimon 100 lacp_rate fast xmit_hash_policy layer3+4
+  same slave attach
+  cat /proc/net/bonding/bond0 -&gt; Aggregator / LACP actor/partner
+  (note: full LACP needs switch-side LAG)
+</code></pre>
+<p>Details → Appendix F.</p>
+<hr />
+<h2 id="7-scenario-g--tap--tun-devices"><a class="header" href="#7-scenario-g--tap--tun-devices">7. Scenario G — TAP &amp; TUN devices</a></h2>
+<h3 id="-the-scenario-6"><a class="header" href="#-the-scenario-6">🎯 The Scenario</a></h3>
+<p>Virtual interfaces jinka doosra sira <strong>userspace program</strong> hota hai:</p>
+<ul>
+<li><strong>(G1) TAP (Layer 2):</strong> ek <code>tap0</code> banao, use ek bridge se jodo (jaise VM ka virtual NIC bridge se judta hai). Samjho ki yeh <strong>Ethernet frames</strong> carry karta hai.</li>
+<li><strong>(G2) TUN (Layer 3):</strong> ek <code>tun0</code> banao, IP do, aur dekho ki yeh <strong>IP packets</strong> carry karta hai (VPNs is par bante hain). Ek chhota program/<code>socat</code>/<code>ping</code> se behaviour observe karo.</li>
+</ul>
+<h3 id="-requirements-6"><a class="header" href="#-requirements-6">📋 Requirements</a></h3>
+<ol>
+<li>TAP: <code>tap0</code> create + bridge <code>br0</code> ke port ke roop mein add. (Frames flow karne ke liye normally ek userspace process—jaise qemu/openvpn—tap ko open karta hai.)</li>
+<li>TUN: <code>tun0</code> create + IP/route assign + up. Ping karke dekho packets tun par aate hain (e.g. <code>tcpdump -i tun0</code>).</li>
+<li>Difference clearly samjho: TAP = L2 (MAC/frames), TUN = L3 (IP/packets).</li>
+</ol>
+<h3 id="-success-criteria-6"><a class="header" href="#-success-criteria-6">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip -d link show tap0</code> → kind = tun, mode <strong>tap</strong> ; bridge mein attached.</li>
+<li><code>ip -d link show tun0</code> → mode <strong>tun</strong> ; <code>tcpdump -i tun0</code> par routed IP packets dikhein.</li>
+</ul>
+<h3 id="-hints-6"><a class="header" href="#-hints-6">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>TAP aur TUN dono ek "virtual NIC" hain jiska peer ek <strong>userspace app</strong> hai. Antar layer ka hai: <strong>TAP = L2</strong> (poore Ethernet frames), <strong>TUN = L3</strong> (sirf IP packets, no Ethernet header).</li>
+<li>TAP ko aap bridge mein daalte ho (VM NIC pattern). TUN ko aap IP/route deते ho aur routing se traffic usme bhejte ho.</li>
+<li>Bina userspace process ke device "persistent" ban sakta hai par traffic ka doosra end koi process hold karega tabhi flow complete hoga — observe karne ke liye <code>tcpdump</code> + routed ping kaafi hai.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Module: <code>modprobe tun</code>.</li>
+<li>Create persistent: <code>ip tuntap add dev tap0 mode tap</code> / <code>ip tuntap add dev tun0 mode tun</code>.</li>
+<li>TAP→bridge: <code>ip link set tap0 master br0</code> ; up.</li>
+<li>TUN: <code>ip addr add 10.99.0.1/24 dev tun0</code> ; <code>ip link set tun0 up</code>.</li>
+<li>Observe: <code>ip -d link show &lt;dev&gt;</code>, <code>tcpdump -i tun0</code>, <code>ping -I tun0 ...</code> / route a subnet to tun0.</li>
+<li>(Real world: openvpn/qemu/socat opens the device fd.)</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>G1 TAP (L2):
+  modprobe tun
+  ip tuntap add dev tap0 mode tap
+  ip link set tap0 master br0 ; ip link set tap0 up
+  ip -d link show tap0   (kind tun, tap mode) ; bridge link
+
+G2 TUN (L3):
+  ip tuntap add dev tun0 mode tun
+  ip addr add 10.99.0.1/24 dev tun0 ; ip link set tun0 up
+  tcpdump -i tun0 &amp;  ; ping -c2 10.99.0.2  (observe packets, no ARP/L2)
+</code></pre>
+<p>Details → Appendix G.</p>
+<hr />
+<h2 id="8-scenario-h-bonus--macvlan--ipvlan"><a class="header" href="#8-scenario-h-bonus--macvlan--ipvlan">8. Scenario H (Bonus) — macvlan &amp; ipvlan</a></h2>
+<h3 id="-the-scenario-7"><a class="header" href="#-the-scenario-7">🎯 The Scenario</a></h3>
+<p>Ek physical NIC par "extra" interfaces banao jinki <strong>apni LAN presence</strong> ho — containers/VMs ko alag identity dene ke do tareeke:</p>
+<ul>
+<li><strong>(H1) macvlan:</strong> parent NIC par naye interfaces, <strong>alag MAC</strong> addresses ke saath.</li>
+<li><strong>(H2) ipvlan:</strong> similar, par sab interfaces parent ka <strong>same MAC</strong> share karte hain (jab switch MAC-per-port limit lagaye).</li>
+</ul>
+<h3 id="-requirements-7"><a class="header" href="#-requirements-7">📋 Requirements</a></h3>
+<ol>
+<li>macvlan child(s) banao (mode <code>bridge</code>), IP do, samjho ki har ka apna MAC hai.</li>
+<li>ipvlan child(s) banao (mode <code>l2</code>), dekho sab same MAC share karte hain.</li>
+<li>Antar samjho: kab macvlan, kab ipvlan.</li>
+</ol>
+<h3 id="-success-criteria-7"><a class="header" href="#-success-criteria-7">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip -d link show &lt;macvlan-if&gt;</code> → kind macvlan, <strong>alag</strong> MAC.</li>
+<li><code>ip -d link show &lt;ipvlan-if&gt;</code> → kind ipvlan, parent <strong>jaisa same</strong> MAC.</li>
+</ul>
+<h3 id="-hints-7"><a class="header" href="#-hints-7">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Dono ek parent NIC ko "share" karne ke tareeke hain bina bridge banaye. <strong>macvlan</strong> = har child apna MAC (switch ko kai MAC dikhenge). <strong>ipvlan</strong> = sab ek MAC share (switch port-security friendly), differentiation L2/L3 par hota hai.</li>
+<li>Note: by default host (parent) aur macvlan child aapas mein directly baat nahi kar paate (security feature) — yeh expected behaviour hai.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>macvlan: <code>ip link add &lt;name&gt; link &lt;parent&gt; type macvlan mode bridge</code> → addr + up.</li>
+<li>ipvlan: <code>ip link add &lt;name&gt; link &lt;parent&gt; type ipvlan mode l2</code> → addr + up.</li>
+<li>Compare MACs: <code>ip -d link show &lt;name&gt;</code> (macvlan = naya MAC; ipvlan = parent ka MAC).</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>macvlan:
+  ip link add mv0 link eth0 type macvlan mode bridge
+  ip addr add 10.0.0.51/24 dev mv0 ; ip link set mv0 up ; ip -d link show mv0
+
+ipvlan:
+  ip link add iv0 link eth0 type ipvlan mode l2
+  ip addr add 10.0.0.61/24 dev iv0 ; ip link set iv0 up ; ip -d link show iv0
+  (compare MACs)
+</code></pre>
+<p>Details → Appendix H.</p>
+<hr />
+<h2 id="9-capstone--bonded-uplink--vlan-aware-bridge"><a class="header" href="#9-capstone--bonded-uplink--vlan-aware-bridge">9. Capstone — Bonded uplink + VLAN-aware bridge</a></h2>
+<h3 id="-the-challenge"><a class="header" href="#-the-challenge">🎯 The Challenge</a></h3>
+<p>Ek realistic server/hypervisor networking banao, sab tukde jod kar:</p>
+<pre><code>         +--------------------------- Linux Host ---------------------------+
+  NIC1 --+\                                                                  |
+          ) bond0 (active-backup / 802.3ad)                                  |
+  NIC2 --+/        |                                                         |
+                   | (trunk, tagged VLAN 10 &amp; 20)                            |
+              [ VLAN-aware bridge br0, vlan_filtering 1 ]                     |
+                   |                |                |                        |
+              port VLAN10      port VLAN20      tap0 (VM NIC, access VLAN10)  |
+              (h1 access)      (h2 access)                                    |
+         +-------------------------------------------------------------------+
+</code></pre>
+<h3 id="goals"><a class="header" href="#goals">Goals</a></h3>
+<ol>
+<li><strong>bond0</strong> : do interfaces, ek HA mode (active-backup ya 802.3ad).</li>
+<li>bond0 ko <strong>VLAN-aware bridge</strong> br0 ka <strong>trunk</strong> port banao (VLAN 10 &amp; 20 tagged).</li>
+<li>Do access ports (VLAN 10 &amp; VLAN 20) par hosts; ek <strong>tap0</strong> (VM-style) access VLAN 10 par.</li>
+<li>Same VLAN ping ✅, cross VLAN ❌ (no router).</li>
+<li>Failover test: bond ka active slave down → connectivity bani rahe.</li>
+</ol>
+<h3 id="design-questions-khud-socho"><a class="header" href="#design-questions-khud-socho">Design questions (khud socho)</a></h3>
+<ol>
+<li>bond0 ko bridge port banate waqt IP kahaan jaayega — bond0 par, br0 par, ya VLAN sub-interface par? Kyun?</li>
+<li>VLAN-aware bridge vs alag-alag VLAN sub-interfaces + plain bridges — kab kya behtar?</li>
+<li>STP on this bridge — zaroori hai ya nahi (single uplink bond)? Trade-off?</li>
+<li>Reboot persist: kaunse pieces Netplan/nmcli mein declare karne padenge (bond options, bridge vlan_filtering, per-port vlans, tap)?</li>
+</ol>
+<blockquote>
+<p>Implement karo, phir <code>bridge vlan show</code>, <code>cat /proc/net/bonding/bond0</code>, <code>tcpdump -e -i bond0</code> (tags dekho), aur ping matrix se prove karo.</p>
+</blockquote>
+<h3 id="verify-toolbox"><a class="header" href="#verify-toolbox">Verify toolbox</a></h3>
+<pre><code>ip -br link ; ip -d link show br0 ; bridge vlan show
+cat /proc/net/bonding/bond0
+tcpdump -e -i bond0 vlan          # tagged frames on trunk
+</code></pre>
+<hr />
+<h2 id="10-appendix-solution-sketches-spoilers"><a class="header" href="#10-appendix-solution-sketches-spoilers">10. Appendix: Solution Sketches (spoilers!)</a></h2>
+<blockquote>
+<p>⚠️ Pehle khud karo. Yeh condensed sketches hain — samajh kar likho, ratta nahi.</p>
+</blockquote>
+<p><strong>Appendix A — veth</strong></p>
+<pre><code>ip netns add host1 ; ip netns add host2
+ip link add v1 type veth peer name v2
+ip link set v1 netns host1 ; ip link set v2 netns host2
+ip netns exec host1 sh -c 'ip addr add 192.168.50.1/24 dev v1; ip link set v1 up; ip link set lo up'
+ip netns exec host2 sh -c 'ip addr add 192.168.50.2/24 dev v2; ip link set v2 up; ip link set lo up'
+ip netns exec host1 ping -c2 192.168.50.2
+</code></pre>
+<p><strong>Appendix B — Linux bridge</strong></p>
+<pre><code>ip link add name br0 type bridge ; ip link set br0 up
+for n in 1 2 3; do
+  ip netns add h$n
+  ip link add h$n-in type veth peer name h$n-br
+  ip link set h$n-in netns h$n
+  ip netns exec h$n sh -c "ip addr add 10.0.0.$n/24 dev h$n-in; ip link set h$n-in up; ip link set lo up"
+  ip link set h$n-br master br0 ; ip link set h$n-br up
+done
+ip netns exec h1 ping -c2 10.0.0.2 ; bridge fdb show
+</code></pre>
+<p><strong>Appendix C — Bridge + STP</strong></p>
+<pre><code># OFF first
+ip link add br0 type bridge stp_state 0 ; ip link add br1 type bridge stp_state 0
+ip link set br0 up ; ip link set br1 up
+ip link add l1a type veth peer name l1b ; ip link add l2a type veth peer name l2b
+ip link set l1a master br0 ; ip link set l1b master br1
+ip link set l2a master br0 ; ip link set l2b master br1
+for i in l1a l1b l2a l2b; do ip link set $i up; done
+# attach a host to each bridge, ping/broadcast, tcpdump -i l1a arp  -&gt; storm
+# Turn STP ON
+ip link set br0 type bridge stp_state 1 ; ip link set br1 type bridge stp_state 1
+sleep 30 ; bridge -d link show     # one port blocking, one forwarding
+# failover: ip link set &lt;forwarding-port&gt; down ; sleep 30 ; recheck
+</code></pre>
+<p><strong>Appendix D — VLANs</strong></p>
+<pre><code># Part 1: 802.1Q subifs
+modprobe 8021q
+ip link add link eth0 name eth0.10 type vlan id 10
+ip link add link eth0 name eth0.20 type vlan id 20
+ip addr add 192.168.10.1/24 dev eth0.10 ; ip link set eth0.10 up
+ip addr add 192.168.20.1/24 dev eth0.20 ; ip link set eth0.20 up
+ip -d link show eth0.10
+
+# Part 2: VLAN-aware bridge
+ip link add br0 type bridge vlan_filtering 1 ; ip link set br0 up
+for p in port1 port2 port3; do ip link set $p master br0 ; ip link set $p up ; done
+bridge vlan add dev port1 vid 10 pvid untagged    # access vlan 10
+bridge vlan add dev port2 vid 20 pvid untagged    # access vlan 20
+bridge vlan add dev port3 vid 10 ; bridge vlan add dev port3 vid 20   # trunk
+bridge vlan show
+</code></pre>
+<p><strong>Appendix E — Bond active-backup</strong></p>
+<pre><code>modprobe bonding
+ip link add bond0 type bond mode active-backup miimon 100
+ip link set s1 down ; ip link set s1 master bond0
+ip link set s2 down ; ip link set s2 master bond0
+ip addr add 10.20.0.1/24 dev bond0 ; ip link set bond0 up
+cat /proc/net/bonding/bond0           # note "Currently Active Slave"
+# test: ping running; ip link set &lt;active-slave&gt; down -&gt; active slave switches
+</code></pre>
+<p><strong>Appendix F — Bond balance-rr / 802.3ad</strong></p>
+<pre><code># balance-rr
+ip link add bond0 type bond mode balance-rr miimon 100
+# 802.3ad (LACP)
+ip link add bond0 type bond mode 802.3ad miimon 100 lacp_rate fast xmit_hash_policy layer3+4
+# attach slaves: set down -&gt; master bond0 ; addr on bond0 ; up
+cat /proc/net/bonding/bond0   # rr: both up; 802.3ad: Aggregator + actor/partner (needs switch LAG for full negotiation)
+</code></pre>
+<p><strong>Appendix G — TAP / TUN</strong></p>
+<pre><code>modprobe tun
+# TAP (L2) into bridge
+ip tuntap add dev tap0 mode tap
+ip link set tap0 master br0 ; ip link set tap0 up ; ip -d link show tap0
+# TUN (L3)
+ip tuntap add dev tun0 mode tun
+ip addr add 10.99.0.1/24 dev tun0 ; ip link set tun0 up
+tcpdump -i tun0 &amp;  # then route/ping 10.99.0.0/24 to observe IP packets (no L2 header)
+</code></pre>
+<p><strong>Appendix H — macvlan / ipvlan</strong></p>
+<pre><code>ip link add mv0 link eth0 type macvlan mode bridge ; ip addr add 10.0.0.51/24 dev mv0 ; ip link set mv0 up
+ip link add iv0 link eth0 type ipvlan mode l2     ; ip addr add 10.0.0.61/24 dev iv0 ; ip link set iv0 up
+ip -d link show mv0   # macvlan: new MAC
+ip -d link show iv0   # ipvlan: same MAC as eth0
+</code></pre>
+<hr />
+<h2 id="11-reference-links"><a class="header" href="#11-reference-links">11. Reference Links</a></h2>
+<blockquote>
+<p>Offline-likha hai — links verify kar lein.</p>
+</blockquote>
+<ul>
+<li>iproute2 <code>ip-link</code> (link types) — https://man7.org/linux/man-pages/man8/ip-link.8.html</li>
+<li><code>bridge</code> command (FDB/VLAN/STP) — https://man7.org/linux/man-pages/man8/bridge.8.html</li>
+<li>Kernel: Linux Bridge — https://www.kernel.org/doc/html/latest/networking/bridge.html</li>
+<li>Kernel: Bonding (all modes explained) — https://www.kernel.org/doc/Documentation/networking/bonding.txt</li>
+<li>Kernel: TUN/TAP — https://www.kernel.org/doc/html/latest/networking/tuntap.html</li>
+<li>VLAN-aware bridge (802.1Q) — https://wiki.nftables.org/ (general) · https://developers.redhat.com/blog/2017/09/14/vlan-filter-support-on-bridge</li>
+<li>macvlan vs ipvlan — https://docs.kernel.org/networking/ipvlan.html</li>
+<li>Ubuntu Netplan (bonds/bridges/vlans) — https://netplan.readthedocs.io/</li>
+<li>Rocky/RHEL nmcli networking — https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_and_managing_networking/index</li>
+<li>ArchWiki Network bridge — https://wiki.archlinux.org/title/Network_bridge</li>
+<li>ArchWiki Network bonding — https://wiki.archlinux.org/title/Network_bonding</li>
+</ul>
+<hr />
+<p><em>veth se shuru karo (foundation), phir bridge → STP → VLAN → bond → tap/tun → macvlan/ipvlan. Har interface ko<code>ip -d link show</code> se "kind" verify karte raho. Keyboard par banao, samjho, todo, fir banao. 🧠🛠️</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="lab1-networking-services.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="lab3-bandwidth-chaos.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="lab1-networking-services.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="lab3-bandwidth-chaos.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>

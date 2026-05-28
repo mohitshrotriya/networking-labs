@@ -1,0 +1,826 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Lab 4 — Tunnels, DNS &amp; DHCP - Linux Networking Labs</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "navy";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="introduction.html">Introduction</a></li><li class="chapter-item expanded affix "><li class="part-title">Foundations</li><li class="chapter-item expanded "><a href="primer-networking-basics.html"><strong aria-hidden="true">1.</strong> Primer — Networking Basics</a></li><li class="chapter-item expanded affix "><li class="part-title">Hands-On Labs</li><li class="chapter-item expanded "><a href="lab1-networking-services.html"><strong aria-hidden="true">2.</strong> Lab 1 — Linux Networking Services</a></li><li class="chapter-item expanded "><a href="lab2-linux-interfaces.html"><strong aria-hidden="true">3.</strong> Lab 2 — Linux Interfaces</a></li><li class="chapter-item expanded "><a href="lab3-bandwidth-chaos.html"><strong aria-hidden="true">4.</strong> Lab 3 — Bandwidth, Shaping & Chaos</a></li><li class="chapter-item expanded "><a href="lab4-tunnels-dns-dhcp.html" class="active"><strong aria-hidden="true">5.</strong> Lab 4 — Tunnels, DNS & DHCP</a></li><li class="chapter-item expanded "><a href="lab5-vpn-ipsec-ssl.html"><strong aria-hidden="true">6.</strong> Lab 5 — VPNs (IPSec & SSL/TLS)</a></li><li class="chapter-item expanded "><a href="lab6-ovs-ovn-openflow.html"><strong aria-hidden="true">7.</strong> Lab 6 — OVS, OVN, OpenFlow</a></li><li class="chapter-item expanded "><a href="lab7-frr-nftables-conntrack.html"><strong aria-hidden="true">8.</strong> Lab 7 — FRR, nftables, conntrack</a></li><li class="chapter-item expanded "><a href="lab8-tls-pki.html"><strong aria-hidden="true">9.</strong> Lab 8 — TLS/PKI & Certificates</a></li><li class="chapter-item expanded affix "><li class="part-title">Assessment</li><li class="chapter-item expanded "><a href="final-exam.html"><strong aria-hidden="true">10.</strong> Final Exam (4 Hours)</a></li><li class="chapter-item expanded affix "><li class="part-title">Appendix</li><li class="chapter-item expanded "><a href="appendix-services-detailed.html"><strong aria-hidden="true">11.</strong> Appendix — Networking Services</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Linux Networking Labs</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs/edit/main/src/src/lab4-tunnels-dns-dhcp.md" title="Suggest an edit" aria-label="Suggest an edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="tunnelsoverlays-gre--vxlan--wireguard--dnsdhcp-services-lab--scenario--hints-edition-hinglish"><a class="header" href="#tunnelsoverlays-gre--vxlan--wireguard--dnsdhcp-services-lab--scenario--hints-edition-hinglish">Tunnels/Overlays (GRE · VXLAN · WireGuard) + DNS/DHCP Services Lab — Scenario &amp; Hints Edition (Hinglish)</a></h1>
+<blockquote>
+<p>Series ka agla lab: do bade topics ek saath — <strong>(1) tunnels &amp; overlays</strong> (GRE, VXLAN, WireGuard) aur <strong>(2) DNS/DHCP services</strong> (dnsmasq) — plus ek <strong>chaos troubleshooting</strong> challenge dono ke faults ke saath.</p>
+<p>Format wahi: 🎯 scenario → 📋 requirements → ✅ success criteria → 💡 progressive hints (collapsible). End mein <strong>Appendix: Solution Sketches</strong> + <strong>instructor fault-injection scripts</strong>. Pehle khud try karo, atko to hint kholo. Sab <strong>stock kernel</strong> + standard packages par.</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of Contents</a></h2>
+<ol start="0">
+<li>Setup, Topology &amp; Tools</li>
+<li>Scenario A — GRE tunnel (L3 point-to-point)</li>
+<li>Scenario B — VXLAN overlay (L2 over L3)</li>
+<li>Scenario C — WireGuard (encrypted L3 tunnel)</li>
+<li>Scenario D — DHCP server (dnsmasq)</li>
+<li>Scenario E — DNS server (caching/forwarding + local records)</li>
+<li>Scenario F — Chaos! Troubleshooting (tunnels + DNS/DHCP)</li>
+<li>Appendix: Solution Sketches (spoilers!)</li>
+<li>Appendix Z: Instructor Fault-Injection &amp; Reset Scripts</li>
+<li>Reference Links</li>
+</ol>
+<hr />
+<h2 id="0-setup-topology--tools"><a class="header" href="#0-setup-topology--tools">0. Setup, Topology &amp; Tools</a></h2>
+<p>Do alag topologies — ek <strong>underlay</strong> (tunnels ke liye), ek <strong>LAN</strong> (DNS/DHCP ke liye). Dono namespaces se ban jaate hain.</p>
+<h3 id="topology-1--wan-underlay-tunnels-abc-ke-liye"><a class="header" href="#topology-1--wan-underlay-tunnels-abc-ke-liye">Topology 1 — "WAN underlay" (tunnels A/B/C ke liye)</a></h3>
+<p>Do "sites" ek shared underlay (jaise internet/WAN) se jude. Underlay = ek bridge <code>br-underlay</code> jis par dono sites ke veth ends lagे hain.</p>
+<pre><code>   [ siteA ]                         [ siteB ]
+   underlay: 198.51.100.1/24         underlay: 198.51.100.2/24
+        \___ veth ___ [ br-underlay (root ns) ] ___ veth ___/
+
+   Iske UPAR hum tunnel banate hain:
+     GRE      : inner 10.99.0.0/30        (L3 p2p)
+     VXLAN    : tenant 10.0.10.0/24       (L2 overlay, VNI 10)
+     WireGuard: wg 10.77.0.0/24           (encrypted L3)
+</code></pre>
+<p><strong>Underlay setup script:</strong></p>
+<pre><code>#!/usr/bin/env bash
+set -e
+sudo ip link add br-underlay type bridge 2&gt;/dev/null || true
+sudo ip link set br-underlay up
+for s in A B; do
+  ns="site$s"
+  sudo ip netns add $ns 2&gt;/dev/null || true
+  sudo ip link add ${s}-ul type veth peer name ${s}-br
+  sudo ip link set ${s}-ul netns $ns
+  sudo ip link set ${s}-br master br-underlay
+  sudo ip link set ${s}-br up
+done
+sudo ip netns exec siteA sh -c 'ip addr add 198.51.100.1/24 dev A-ul; ip link set A-ul up; ip link set lo up'
+sudo ip netns exec siteB sh -c 'ip addr add 198.51.100.2/24 dev B-ul; ip link set B-ul up; ip link set lo up'
+echo "Underlay ready. Test: sudo ip netns exec siteA ping -c2 198.51.100.2"
+</code></pre>
+<h3 id="topology-2--lan-dhcpdns-de-ke-liye"><a class="header" href="#topology-2--lan-dhcpdns-de-ke-liye">Topology 2 — "LAN" (DHCP/DNS D/E ke liye)</a></h3>
+<p>Ek L2 segment (<code>br-lan</code>) par ek <strong>server</strong> (dnsmasq) aur ek <strong>client</strong>.</p>
+<pre><code>   [ srv 192.168.100.1/24 ] --veth-- [ br-lan ] --veth-- [ client (DHCP se IP) ]
+</code></pre>
+<p><strong>LAN setup script:</strong></p>
+<pre><code>#!/usr/bin/env bash
+set -e
+sudo ip link add br-lan type bridge 2&gt;/dev/null || true ; sudo ip link set br-lan up
+for n in srv client; do sudo ip netns add $n 2&gt;/dev/null || true; done
+# srv
+sudo ip link add s-lan type veth peer name s-br
+sudo ip link set s-lan netns srv ; sudo ip link set s-br master br-lan ; sudo ip link set s-br up
+sudo ip netns exec srv sh -c 'ip addr add 192.168.100.1/24 dev s-lan; ip link set s-lan up; ip link set lo up'
+# client (NO static IP — DHCP dega)
+sudo ip link add c-lan type veth peer name c-br
+sudo ip link set c-lan netns client ; sudo ip link set c-br master br-lan ; sudo ip link set c-br up
+sudo ip netns exec client sh -c 'ip link set c-lan up; ip link set lo up'
+echo "LAN ready."
+</code></pre>
+<h3 id="tools"><a class="header" href="#tools">Tools</a></h3>
+<pre><code># Ubuntu
+sudo apt install -y iproute2 wireguard-tools dnsmasq dnsutils tcpdump isc-dhcp-client
+# Rocky
+sudo dnf install -y iproute wireguard-tools dnsmasq bind-utils tcpdump dhcp-client
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Tool</th><th>Kaam</th></tr></thead><tbody>
+<tr><td><code>ip tunnel</code> / <code>ip link ... type gre</code></td><td>GRE tunnel</td></tr>
+<tr><td><code>ip link ... type vxlan</code> + <code>bridge fdb</code></td><td>VXLAN overlay + remote VTEP</td></tr>
+<tr><td><code>wg</code> / <code>wg-quick</code></td><td>WireGuard keys + peers</td></tr>
+<tr><td><code>dnsmasq</code></td><td>lightweight DHCP <strong>+</strong> DNS (forwarder + local records)</td></tr>
+<tr><td><code>dig</code> / <code>nslookup</code></td><td>DNS testing</td></tr>
+<tr><td><code>dhclient</code> / <code>dhcpcd</code></td><td>DHCP client</td></tr>
+<tr><td><code>tcpdump</code></td><td>dekho encapsulation (proto gre / udp 4789 / udp 51820 / port 53/67)</td></tr>
+</tbody></table>
+</div>
+<h3 id="-mtu--tunnels-ka-1-gotcha-yaad-rakho"><a class="header" href="#-mtu--tunnels-ka-1-gotcha-yaad-rakho">⚠️ MTU — tunnels ka #1 gotcha (yaad rakho!)</a></h3>
+<p>Har tunnel encapsulation <strong>overhead</strong> add karta hai, isliye inner MTU <strong>kam</strong> karni padti hai warna bade packets silently atak jaate hain (small ping chalega, bada transfer nahi):</p>
+<ul>
+<li><strong>GRE:</strong> ~24 bytes overhead → inner MTU ~1476</li>
+<li><strong>VXLAN:</strong> ~50 bytes → inner MTU ~1450</li>
+<li><strong>WireGuard:</strong> ~60–80 bytes → MTU ~1420 (wg-quick auto-set karta hai)</li>
+</ul>
+<hr />
+<h2 id="1-scenario-a--gre-tunnel-l3-point-to-point"><a class="header" href="#1-scenario-a--gre-tunnel-l3-point-to-point">1. Scenario A — GRE tunnel (L3 point-to-point)</a></h2>
+<h3 id="-the-scenario"><a class="header" href="#-the-scenario">🎯 The Scenario</a></h3>
+<p>SiteA aur SiteB ke beech ek <strong>GRE tunnel</strong> banao (underlay ke upar). Tunnel ke andar ek chhota /30 network ho, aur dono sites ek dusre ke "inner" IP ko tunnel ke through ping kar sakein. Bonus: ek "LAN behind site" subnet ko tunnel ke through route karo.</p>
+<h3 id="-requirements"><a class="header" href="#-requirements">📋 Requirements</a></h3>
+<ol>
+<li><code>gre1</code> interface dono sites par, <code>local</code>/<code>remote</code> = underlay IPs.</li>
+<li>Inner addressing: siteA <code>10.99.0.1/30</code>, siteB <code>10.99.0.2/30</code>.</li>
+<li><code>siteA → ping 10.99.0.2</code> works (traffic GRE mein encapsulated).</li>
+<li><strong>Bonus:</strong> siteB ke peeche ek subnet (e.g. <code>10.0.20.0/24</code>) ko siteA se tunnel ke through route karo.</li>
+</ol>
+<h3 id="-success-criteria"><a class="header" href="#-success-criteria">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip -d link show gre1</code> → kind gre, local/remote dikhein.</li>
+<li><code>siteA ping 10.99.0.2</code> ✅.</li>
+<li><code>tcpdump -ni A-ul proto gre</code> par encapsulated packets dikhein (outer = underlay IPs, proto 47).</li>
+</ul>
+<h3 id="-hints"><a class="header" href="#-hints">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>GRE ek <strong>L3 point-to-point</strong> tunnel hai: do endpoints (local/remote underlay IPs) ke beech ek virtual link, jiske andar aap apna IP subnet daalte ho.</li>
+<li>GRE <strong>encrypt nahi</strong> karta — sirf encapsulate. Outer packet IP protocol <strong>47</strong> use karta hai (TCP/UDP nahi).</li>
+<li>Inner subnet ke liye ek chhota /30 kaafi hai (do usable IPs).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Module: <code>modprobe ip_gre</code>.</li>
+<li>Create (modern): <code>ip link add gre1 type gre local &lt;my-ul&gt; remote &lt;peer-ul&gt; ttl 255</code> — ya classic <code>ip tunnel add gre1 mode gre local ... remote ...</code>.</li>
+<li>Inner IP + up: <code>ip addr add 10.99.0.1/30 dev gre1</code> ; <code>ip link set gre1 up</code>.</li>
+<li>Route a remote subnet: <code>ip route add 10.0.20.0/24 dev gre1</code> (ya <code>via 10.99.0.2</code>).</li>
+<li>Namespaces: har command <code>ip netns exec siteX ...</code>.</li>
+<li>Verify: <code>ip -d link show gre1</code>, <code>tcpdump -ni A-ul proto gre</code>.</li>
+<li>MTU: agar bada transfer atke → <code>ip link set gre1 mtu 1476</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>modprobe ip_gre
+# siteA
+ip netns exec siteA ip link add gre1 type gre local 198.51.100.1 remote 198.51.100.2 ttl 255
+ip netns exec siteA ip addr add 10.99.0.1/30 dev gre1 ; ip netns exec siteA ip link set gre1 up
+# siteB (mirror)
+ip netns exec siteB ip link add gre1 type gre local 198.51.100.2 remote 198.51.100.1 ttl 255
+ip netns exec siteB ip addr add 10.99.0.2/30 dev gre1 ; ip netns exec siteB ip link set gre1 up
+# test
+ip netns exec siteA ping -c3 10.99.0.2
+ip netns exec siteA tcpdump -ni A-ul proto gre   # (another terminal while pinging)
+</code></pre>
+<p>Details → Appendix A.</p>
+<hr />
+<h2 id="2-scenario-b--vxlan-overlay-l2-over-l3"><a class="header" href="#2-scenario-b--vxlan-overlay-l2-over-l3">2. Scenario B — VXLAN overlay (L2 over L3)</a></h2>
+<h3 id="-the-scenario-1"><a class="header" href="#-the-scenario-1">🎯 The Scenario</a></h3>
+<p>Ab <strong>L2 overlay</strong> : do sites jo alag underlay subnets par hain, unke "tenants" ko ek hi <strong>Layer-2 segment</strong> (same subnet <code>10.0.10.0/24</code>) mein dikhao — jaise dono ek hi switch par hon. Yeh <strong>VXLAN</strong> karega (VNI 10, UDP 4789), encapsulation underlay ke upar. Hum <strong>unicast/static FDB</strong> approach use karenge (multicast ki zaroorat nahi).</p>
+<h3 id="-requirements-1"><a class="header" href="#-requirements-1">📋 Requirements</a></h3>
+<ol>
+<li>Har site par ek <code>vxlan10</code> device (VNI <strong>10</strong> , <code>dstport 4789</code>, <code>local &lt;underlay-ip&gt;</code>, <code>dev &lt;underlay-if&gt;</code>).</li>
+<li>Static remote VTEP: flood entry remote site ke underlay IP par.</li>
+<li>Tenant IP same subnet mein: siteA <code>10.0.10.1/24</code>, siteB <code>10.0.10.2/24</code> (vxlan device par ya ek tenant bridge par).</li>
+<li><code>siteA → ping 10.0.10.2</code> overlay ke through chale.</li>
+</ol>
+<h3 id="-success-criteria-1"><a class="header" href="#-success-criteria-1">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ip -d link show vxlan10</code> → vxlan, id 10, dstport 4789.</li>
+<li><code>bridge fdb show dev vxlan10</code> mein remote VTEP entry.</li>
+<li><code>siteA ping 10.0.10.2</code> ✅.</li>
+<li><code>tcpdump -ni A-ul udp port 4789</code> par encapsulated frames dikhein.</li>
+</ul>
+<h3 id="-hints-1"><a class="header" href="#-hints-1">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>VXLAN <strong>Ethernet frames ko UDP mein wrap</strong> karke underlay par bhejta hai (MAC-in-UDP) — isliye do alag L3 sites ek hi L2 segment jaise feel karte hain. Har endpoint ek <strong>VTEP</strong> hai.</li>
+<li><strong>VNI (VXLAN Network Identifier)</strong> segment ko identify karta hai — dono ends par <strong>same VNI</strong> hona zaroori (mismatch = silence).</li>
+<li>"Remote MAC kahaan hai" — yeh <strong>FDB</strong> batata hai. Bina dynamic learning/multicast ke, hum ek <strong>all-zeros flood entry</strong> daal kar remote VTEP ka underlay IP point kar dete hain.</li>
+<li>Underlay par <strong>UDP 4789</strong> khula hona chahiye (firewall block = fail).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Module: <code>modprobe vxlan</code>.</li>
+<li>Create: <code>ip link add vxlan10 type vxlan id 10 dstport 4789 local &lt;my-ul&gt; dev &lt;ul-if&gt; nolearning</code>.</li>
+<li>Static flood to remote VTEP: <code>bridge fdb append 00:00:00:00:00:00 dev vxlan10 dst &lt;peer-ul&gt;</code>.</li>
+<li>Tenant IP (simple): <code>ip addr add 10.0.10.1/24 dev vxlan10</code> ; <code>ip link set vxlan10 up</code>. (Real world mein vxlan ko ek bridge ka port banate hain jisme tenant VMs lagti hain — lab mein IP seedhe vxlan par bhi chalega.)</li>
+<li>Verify: <code>bridge fdb show dev vxlan10</code>, <code>tcpdump -ni &lt;ul-if&gt; udp port 4789</code>.</li>
+<li>MTU: <code>ip link set vxlan10 mtu 1450</code> agar bada transfer atke.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>modprobe vxlan
+# siteA
+ip netns exec siteA ip link add vxlan10 type vxlan id 10 dstport 4789 local 198.51.100.1 dev A-ul nolearning
+ip netns exec siteA bridge fdb append 00:00:00:00:00:00 dev vxlan10 dst 198.51.100.2
+ip netns exec siteA ip addr add 10.0.10.1/24 dev vxlan10 ; ip netns exec siteA ip link set vxlan10 up
+# siteB (mirror; local/dst swapped)
+ip netns exec siteB ip link add vxlan10 type vxlan id 10 dstport 4789 local 198.51.100.2 dev B-ul nolearning
+ip netns exec siteB bridge fdb append 00:00:00:00:00:00 dev vxlan10 dst 198.51.100.1
+ip netns exec siteB ip addr add 10.0.10.2/24 dev vxlan10 ; ip netns exec siteB ip link set vxlan10 up
+# test
+ip netns exec siteA ping -c3 10.0.10.2
+ip netns exec siteA tcpdump -ni A-ul udp port 4789
+</code></pre>
+<p>Details → Appendix B.</p>
+<hr />
+<h2 id="3-scenario-c--wireguard-encrypted-l3-tunnel"><a class="header" href="#3-scenario-c--wireguard-encrypted-l3-tunnel">3. Scenario C — WireGuard (encrypted L3 tunnel)</a></h2>
+<h3 id="-the-scenario-2"><a class="header" href="#-the-scenario-2">🎯 The Scenario</a></h3>
+<p>GRE/VXLAN encrypt nahi karte. Ab ek <strong>WireGuard</strong> tunnel banao jo modern, fast aur <strong>encrypted</strong> L3 VPN hai. Dono sites apne key-pairs generate karein, ek dusre ko peer banayein, aur <code>wg</code> subnet (<code>10.77.0.0/24</code>) par encrypted ping chale.</p>
+<h3 id="-requirements-2"><a class="header" href="#-requirements-2">📋 Requirements</a></h3>
+<ol>
+<li>Har site: <code>wg0</code> interface + private/public key pair.</li>
+<li>Listen port (e.g. 51820), peer ka <strong>public key</strong> , <strong>endpoint</strong> (peer underlay IP:port), aur <strong>allowed-ips</strong>.</li>
+<li>wg IPs: siteA <code>10.77.0.1/24</code>, siteB <code>10.77.0.2/24</code>.</li>
+<li><code>siteA → ping 10.77.0.2</code> chale; <code>wg show</code> par handshake/transfer dikhe.</li>
+</ol>
+<h3 id="-success-criteria-2"><a class="header" href="#-success-criteria-2">✅ Success Criteria</a></h3>
+<ul>
+<li><code>wg show wg0</code> → peer, latest handshake (non-zero), rx/tx bytes badhte hue.</li>
+<li><code>siteA ping 10.77.0.2</code> ✅ (encrypted).</li>
+<li><code>tcpdump -ni A-ul udp port 51820</code> par sirf <strong>encrypted UDP</strong> dikhe (payload readable nahi).</li>
+</ul>
+<h3 id="-hints-2"><a class="header" href="#-hints-2">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>WireGuard <strong>public-key crypto</strong> par chalta hai: har peer ka ek private + public key. Aap <strong>apna private key</strong> apne interface ko dete ho, aur <strong>peer ka public key</strong> + uska <strong>endpoint</strong> configure karte ho.</li>
+<li><strong><code>allowed-ips</code></strong> dono kaam karta hai: (a) routing — kaunse IPs is peer ke through jaayein, (b) crypto-routing — peer se sirf inhi source IPs accept karo. Agar yeh galat/zyada-narrow ho to traffic "drop" ho jaata hai. Yeh #1 WG mistake hai.</li>
+<li>Handshake initiate tab hota hai jab traffic bhejo; ek end ka <strong>endpoint</strong> set hona zaroori hai (दूसरा learn kar lega).</li>
+<li>Firewall par <strong>UDP listen-port</strong> khula ho.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Keys: <code>wg genkey | tee priv.key | wg pubkey &gt; pub.key</code> (har site ke liye alag).</li>
+<li>Interface: <code>ip link add wg0 type wireguard</code> (namespace ke andar) → <code>ip addr add 10.77.0.1/24 dev wg0</code> → <code>ip link set wg0 up</code>.</li>
+<li>Configure: <code>wg set wg0 private-key ./priv.key listen-port 51820</code>.</li>
+<li>Add peer: <code>wg set wg0 peer &lt;PEER_PUBKEY&gt; endpoint &lt;peer-ul&gt;:51820 allowed-ips 10.77.0.2/32</code>.</li>
+<li>Inspect: <code>wg show</code>, <code>wg show wg0 latest-handshakes</code>.</li>
+<li>Capture: <code>tcpdump -ni A-ul udp port 51820</code>.</li>
+<li>(Alternative: <code>wg-quick up &lt;conf&gt;</code> ek config file se sab karta hai + MTU/routes auto.)</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code># generate keys (do this for A and B)
+wg genkey | tee A.priv | wg pubkey &gt; A.pub
+wg genkey | tee B.priv | wg pubkey &gt; B.pub
+
+# siteA
+ip netns exec siteA ip link add wg0 type wireguard
+ip netns exec siteA ip addr add 10.77.0.1/24 dev wg0
+ip netns exec siteA wg set wg0 private-key ./A.priv listen-port 51820 \
+     peer $(cat B.pub) endpoint 198.51.100.2:51820 allowed-ips 10.77.0.2/32
+ip netns exec siteA ip link set wg0 up
+
+# siteB (mirror)
+ip netns exec siteB ip link add wg0 type wireguard
+ip netns exec siteB ip addr add 10.77.0.2/24 dev wg0
+ip netns exec siteB wg set wg0 private-key ./B.priv listen-port 51820 \
+     peer $(cat A.pub) endpoint 198.51.100.1:51820 allowed-ips 10.77.0.1/32
+ip netns exec siteB ip link set wg0 up
+
+# test
+ip netns exec siteA ping -c3 10.77.0.2
+ip netns exec siteA wg show wg0
+</code></pre>
+<p>Details → Appendix C.</p>
+<hr />
+<h2 id="4-scenario-d--dhcp-server-dnsmasq"><a class="header" href="#4-scenario-d--dhcp-server-dnsmasq">4. Scenario D — DHCP server (dnsmasq)</a></h2>
+<h3 id="-the-scenario-3"><a class="header" href="#-the-scenario-3">🎯 The Scenario</a></h3>
+<p>LAN topology (<code>br-lan</code>) par ek <strong>DHCP server</strong> chalao (dnsmasq) jo clients ko automatically IP, gateway, aur DNS de. Client <code>dhclient</code>/<code>dhcpcd</code> se lease maange aur IP mile.</p>
+<h3 id="-requirements-3"><a class="header" href="#-requirements-3">📋 Requirements</a></h3>
+<ol>
+<li><code>srv</code> namespace par dnsmasq, interface <code>s-lan</code> (192.168.100.1).</li>
+<li>DHCP range e.g. <code>192.168.100.50–150</code>, lease time, gateway = <code>.1</code>, DNS = <code>.1</code>, domain <code>lab.local</code>.</li>
+<li><code>client</code> namespace DHCP se IP le (range ke andar).</li>
+<li>Lease verify (server side + client side).</li>
+</ol>
+<h3 id="-success-criteria-3"><a class="header" href="#-success-criteria-3">✅ Success Criteria</a></h3>
+<ul>
+<li>Client ko <code>192.168.100.50–150</code> ke andar IP mile (<code>ip addr</code>).</li>
+<li>Client ko default route + DNS mile (<code>ip route</code>, <code>/etc/resolv.conf</code> ya dhcp output).</li>
+<li>Server lease list mein client dikhe (<code>/var/lib/misc/dnsmasq.leases</code> ya log).</li>
+</ul>
+<h3 id="-hints-3"><a class="header" href="#-hints-3">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>DHCP ek <strong>request/offer</strong> dance hai (DORA: Discover → Offer → Request → Ack), UDP ports <strong>67 (server)</strong> aur <strong>68 (client)</strong>. Yeh <strong>broadcast</strong> par chalti hai, isliye client aur server <strong>same L2 segment</strong> par hone chahiye (ya relay chahiye).</li>
+<li>dnsmasq ek hi process mein DHCP + DNS dono deta hai. Aap use ek interface par bind karte ho aur ek <strong>dhcp-range</strong> dete ho.</li>
+<li>Namespace mein dnsmasq chalाo — woh us namespace ke interface par hi serve karega.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Config (file <code>/tmp/dnsmasq-lab.conf</code>): <code>interface=s-lan</code>, <code>bind-interfaces</code>, <code>dhcp-range=192.168.100.50,192.168.100.150,12h</code>, <code>dhcp-option=3,192.168.100.1</code> (gateway), <code>dhcp-option=6,192.168.100.1</code> (DNS), <code>domain=lab.local</code>.</li>
+<li>Run (foreground, debug): <code>ip netns exec srv dnsmasq -d -C /tmp/dnsmasq-lab.conf</code>.</li>
+<li>Client lease: <code>ip netns exec client dhclient -v c-lan</code> (Ubuntu) ya <code>ip netns exec client dhcpcd c-lan</code> (Rocky).</li>
+<li>Verify: client <code>ip addr show c-lan</code>; server leases file ya <code>-d</code> log; <code>tcpdump -ni s-lan port 67 or port 68</code>.</li>
+<li>Firewall: agar koi firewall ho to UDP 67/68 allow.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>cat &gt; /tmp/dnsmasq-lab.conf &lt;&lt;'EOF'
+interface=s-lan
+bind-interfaces
+dhcp-range=192.168.100.50,192.168.100.150,12h
+dhcp-option=3,192.168.100.1
+dhcp-option=6,192.168.100.1
+domain=lab.local
+EOF
+ip netns exec srv dnsmasq -d -C /tmp/dnsmasq-lab.conf     # foreground (one terminal)
+# client (another terminal)
+ip netns exec client dhclient -v c-lan
+ip netns exec client ip addr show c-lan                   # got 192.168.100.x?
+ip netns exec client ip route                             # default via .1?
+</code></pre>
+<p>Details → Appendix D.</p>
+<hr />
+<h2 id="5-scenario-e--dns-server-cachingforwarding--local-records"><a class="header" href="#5-scenario-e--dns-server-cachingforwarding--local-records">5. Scenario E — DNS server (caching/forwarding + local records)</a></h2>
+<h3 id="-the-scenario-4"><a class="header" href="#-the-scenario-4">🎯 The Scenario</a></h3>
+<p>Same dnsmasq ko ek <strong>DNS resolver</strong> banao jo: (a) <strong>local records</strong> serve kare (e.g. <code>web.lab.local → 192.168.100.10</code>), aur (b) baaki queries ko <strong>upstream</strong> (e.g. <code>1.1.1.1</code>) forward kare (caching ke saath). Client in dono ko resolve kar paaye.</p>
+<blockquote>
+<p><strong>Note:</strong> dnsmasq forwarding + local records ke liye simplest hai. <strong>Authoritative zones</strong> (apna domain "own" karna, NS/SOA/zone files) ke liye <strong>BIND9</strong> ya <strong>NSD/Unbound</strong> use hota hai — Scenario ke end mein note diya hai. Lab mein dnsmasq se concept clear ho jaayega.</p>
+</blockquote>
+<h3 id="-requirements-4"><a class="header" href="#-requirements-4">📋 Requirements</a></h3>
+<ol>
+<li>dnsmasq par ek local record: <code>web.lab.local → 192.168.100.10</code>.</li>
+<li>Upstream forwarder configure (e.g. <code>server=1.1.1.1</code>).</li>
+<li>Client <code>web.lab.local</code> (local) aur ek public name dono resolve kare.</li>
+<li><strong>Bonus:</strong> caching verify (doosri query fast / log mein cached).</li>
+</ol>
+<h3 id="-success-criteria-4"><a class="header" href="#-success-criteria-4">✅ Success Criteria</a></h3>
+<ul>
+<li><code>dig @192.168.100.1 web.lab.local</code> → <code>192.168.100.10</code>.</li>
+<li><code>dig @192.168.100.1 example.com</code> → upstream se valid answer (agar network ho).</li>
+<li>dnsmasq log mein query/forward/cached lines.</li>
+</ul>
+<h3 id="-hints-4"><a class="header" href="#-hints-4">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>DNS port <strong>53</strong> (UDP zyada, TCP bade answers ke liye). Resolver do kaam karta hai: jo records use pata hain woh <strong>khud</strong> deta hai (local/authoritative), baaki <strong>forward</strong> karta hai upstream ko aur answer <strong>cache</strong> karta hai.</li>
+<li>dnsmasq mein local A-record <code>address=/name/ip</code> ya <code>host-record=</code> se aata hai; upstream <code>server=</code> se.</li>
+<li>Client ko pata hona chahiye ki resolver kaun hai — <code>/etc/resolv.conf</code> ya DHCP option 6 (jo Scenario D mein already <code>.1</code> set kiya).</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Config add karo (same <code>/tmp/dnsmasq-lab.conf</code> mein): <code>address=/web.lab.local/192.168.100.10</code>, <code>server=1.1.1.1</code>, <code>domain-needed</code>, <code>bogus-priv</code>, <code>log-queries</code>, <code>cache-size=1000</code>.</li>
+<li>Restart dnsmasq (Ctrl-C + dobara, ya <code>-d</code> foreground).</li>
+<li>Test: <code>dig @192.168.100.1 web.lab.local +short</code>, <code>nslookup web.lab.local 192.168.100.1</code>.</li>
+<li>Cache observe: <code>log-queries</code> ON + <code>tail</code> log; doosri query "cached" dikhayegi.</li>
+<li>Authoritative alternative: BIND9 (<code>named</code>, zone file with SOA/NS/A) ya Unbound (recursive) — note ke liye.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code># add to /tmp/dnsmasq-lab.conf:
+#   domain-needed
+#   bogus-priv
+#   server=1.1.1.1
+#   address=/web.lab.local/192.168.100.10
+#   log-queries
+#   cache-size=1000
+ip netns exec srv dnsmasq -d -C /tmp/dnsmasq-lab.conf
+# client
+ip netns exec client dig @192.168.100.1 web.lab.local +short    # 192.168.100.10
+ip netns exec client dig @192.168.100.1 example.com +short      # upstream (if reachable)
+# query twice -&gt; 2nd is cached (see log)
+</code></pre>
+<p>Details → Appendix E.</p>
+<hr />
+<h2 id="6-scenario-f--chaos-troubleshooting-tunnels--dnsdhcp"><a class="header" href="#6-scenario-f--chaos-troubleshooting-tunnels--dnsdhcp">6. Scenario F — Chaos! Troubleshooting (tunnels + DNS/DHCP)</a></h2>
+<h3 id="-the-scenario-5"><a class="header" href="#-the-scenario-5">🎯 The Scenario</a></h3>
+<p><strong>Troubleshooting challenge.</strong> Instructor ek (ya zyada) fault inject karega tunnel ya DNS/DHCP setup mein. Candidate ko diagnose karke fix karna hai aur <strong>root cause</strong> batana hai.</p>
+<p>Possible faults (candidate ko nahi pata kaunsa):</p>
+<ul>
+<li><strong>GRE:</strong> galat <code>remote</code> IP; <code>ip_gre</code> module nahi; inner route gayab; MTU bahut chhoti.</li>
+<li><strong>VXLAN:</strong> <strong>VNI mismatch</strong> (ek site 10, doosra 20); FDB entry gayab; <code>dstport</code> mismatch; underlay par UDP 4789 DROP.</li>
+<li><strong>WireGuard:</strong> galat peer <strong>public key</strong> ; <code>allowed-ips</code> bahut narrow/galat; galat <strong>endpoint port</strong> ; firewall ne UDP 51820 block kiya.</li>
+<li><strong>DHCP:</strong> dnsmasq band/galat interface; <code>dhcp-range</code> missing; UDP 67/68 block; client galat segment par.</li>
+<li><strong>DNS:</strong> galat/missing <code>server=</code> upstream; client ka resolver galat (resolv.conf); local record typo; port 53 block.</li>
+</ul>
+<blockquote>
+<p>Setup: candidate ko known-good environment do, instructor <code>inject-fault.sh</code> (Appendix Z) chalata hai. Candidate fix + verify.</p>
+</blockquote>
+<h3 id="-requirements-candidate"><a class="header" href="#-requirements-candidate">📋 Requirements (candidate)</a></h3>
+<ol>
+<li><strong>Symptom</strong> clearly describe karo.</li>
+<li><strong>Layer/encapsulation-aware</strong> diagnose karo — tunnel ke do levels hote hain: <strong>underlay</strong> (transport) aur <strong>overlay</strong> (inner). Pehle underlay check karo (peer underlay ping?), phir overlay.</li>
+<li><strong>Root cause</strong> + <strong>minimal fix</strong>.</li>
+<li><strong>Verify</strong> : relevant ping/dig/dhcp + (tunnels mein) <code>tcpdump</code> se encapsulation confirm.</li>
+</ol>
+<h3 id="-success-criteria-5"><a class="header" href="#-success-criteria-5">✅ Success Criteria</a></h3>
+<ul>
+<li>Tunnel: inner ping wapas chale; <code>tcpdump</code> par sahi encapsulation (proto gre / udp 4789 / udp 51820).</li>
+<li>DHCP: client ko range ke andar IP mile.</li>
+<li>DNS: <code>dig</code> sahi answer de.</li>
+<li>Candidate ek-do line mein cause + fix bole.</li>
+</ul>
+<h3 id="-hints-methodology"><a class="header" href="#-hints-methodology">💡 Hints (methodology)</a></h3>
+<p><strong>Hint 1 — Tunnel troubleshooting mindset (two layers!)</strong></p>
+<ul>
+<li>Tunnel fail ho to <strong>hamesha pehle underlay verify karo</strong> : kya <code>siteA</code> underlay se <code>siteB</code> underlay ko ping kar paa raha (198.51.100.x)? Agar <strong>underlay tuta</strong> hai to overlay kabhi nahi chalega — overlay config dekhna time waste hai.</li>
+<li>Underlay theek hai par inner fail → ab <strong>tunnel config</strong> : endpoints/keys/VNI/FDB/routes/MTU.</li>
+<li><strong>MTU symptom</strong> distinctive hai: <strong>chhota ping chalta hai, bada transfer/<code>ping -s 1400 -M do</code> fail</strong> → encapsulation MTU issue.</li>
+<li><strong><code>tcpdump</code> underlay interface par</strong> sach bolta hai: encapsulated packets ja rahe? aa rahe? proto/port sahi? Ek-tarfa traffic = firewall ya return-route/allowed-ips issue.</li>
+</ul>
+<p><strong>Hint 2 — Symptom → kahaan dekhna hai (decision table)</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Symptom</th><th>Pehle yeh check karo</th></tr></thead><tbody>
+<tr><td>GRE inner ping fail, underlay ok</td><td><code>ip -d link show gre1</code> local/remote sahi? inner IP/route? <code>modprobe ip_gre</code>? MTU?</td></tr>
+<tr><td>VXLAN inner ping fail, underlay ok</td><td>dono ends ka <strong>VNI same</strong>? <code>bridge fdb show dev vxlan10</code> remote entry? <code>dstport</code> same? tcpdump udp 4789</td></tr>
+<tr><td>WG no handshake</td><td><code>wg show</code> latest-handshake 0? peer <strong>pubkey</strong> sahi? endpoint <strong>port</strong> sahi? UDP 51820 reachable?</td></tr>
+<tr><td>WG handshake ok par ping fail</td><td><strong>allowed-ips</strong> galat/narrow (inner IP cover nahi)? inner route?</td></tr>
+<tr><td>Tunnel up par bade packets atke</td><td><strong>MTU</strong> : <code>ping -M do -s 1400 &lt;inner&gt;</code>; inner MTU ghatao</td></tr>
+<tr><td>DHCP koi IP nahi</td><td>dnsmasq chal raha? sahi <code>interface=</code>? <code>dhcp-range</code>? client same segment? UDP 67/68? <code>tcpdump port 67 or 68</code></td></tr>
+<tr><td>DNS local naam fail</td><td>dnsmasq <code>address=</code> typo? client ka resolver <code>.1</code> hai?</td></tr>
+<tr><td>DNS public fail, local ok</td><td><code>server=</code> upstream missing/galat? port 53 / network?</td></tr>
+</tbody></table>
+</div>
+<p>Underlay-vs-overlay confusion = sabse common galti. Pehle underlay.</p>
+<p><strong>Hint 3 — Diagnostic command toolbox</strong></p>
+<pre><code># Underlay first
+ip netns exec siteA ping -c2 198.51.100.2
+ip netns exec siteA tcpdump -ni A-ul    # kuch ja raha hai?
+
+# GRE
+ip -d link show gre1 ; ip route ; modprobe ip_gre ; ip link show gre1
+ip netns exec siteA tcpdump -ni A-ul proto gre
+
+# VXLAN
+ip -d link show vxlan10                 # id (VNI), dstport, local
+bridge fdb show dev vxlan10             # remote VTEP present?
+ip netns exec siteA tcpdump -ni A-ul udp port 4789
+
+# WireGuard
+wg show ; wg show wg0 allowed-ips ; wg show wg0 latest-handshakes
+ip netns exec siteA tcpdump -ni A-ul udp port 51820
+
+# DHCP / DNS
+ps aux | grep dnsmasq ; ss -ulnp        # listening on 53/67?
+ip netns exec srv tcpdump -ni s-lan port 67 or port 68
+ip netns exec client dig @192.168.100.1 web.lab.local
+cat /etc/resolv.conf                    # client resolver correct?
+</code></pre>
+<p>Fault-specific fixes → Appendix F (spoilers). Pehle khud dhoondo!</p>
+<hr />
+<h2 id="7-appendix-solution-sketches-spoilers"><a class="header" href="#7-appendix-solution-sketches-spoilers">7. Appendix: Solution Sketches (spoilers!)</a></h2>
+<blockquote>
+<p>⚠️ Pehle khud karo.</p>
+</blockquote>
+<p><strong>Appendix A — GRE</strong></p>
+<pre><code>modprobe ip_gre
+ip netns exec siteA ip link add gre1 type gre local 198.51.100.1 remote 198.51.100.2 ttl 255
+ip netns exec siteA ip addr add 10.99.0.1/30 dev gre1 ; ip netns exec siteA ip link set gre1 up
+ip netns exec siteB ip link add gre1 type gre local 198.51.100.2 remote 198.51.100.1 ttl 255
+ip netns exec siteB ip addr add 10.99.0.2/30 dev gre1 ; ip netns exec siteB ip link set gre1 up
+ip netns exec siteA ping -c3 10.99.0.2
+# route a subnet behind B (if B has 10.0.20.0/24):
+ip netns exec siteA ip route add 10.0.20.0/24 dev gre1
+# MTU fix if needed: ip link set gre1 mtu 1476
+</code></pre>
+<p><strong>Appendix B — VXLAN</strong></p>
+<pre><code>modprobe vxlan
+ip netns exec siteA ip link add vxlan10 type vxlan id 10 dstport 4789 local 198.51.100.1 dev A-ul nolearning
+ip netns exec siteA bridge fdb append 00:00:00:00:00:00 dev vxlan10 dst 198.51.100.2
+ip netns exec siteA ip addr add 10.0.10.1/24 dev vxlan10 ; ip netns exec siteA ip link set vxlan10 up
+ip netns exec siteB ip link add vxlan10 type vxlan id 10 dstport 4789 local 198.51.100.2 dev B-ul nolearning
+ip netns exec siteB bridge fdb append 00:00:00:00:00:00 dev vxlan10 dst 198.51.100.1
+ip netns exec siteB ip addr add 10.0.10.2/24 dev vxlan10 ; ip netns exec siteB ip link set vxlan10 up
+ip netns exec siteA ping -c3 10.0.10.2
+# both ends VNI MUST match (10). MTU: ip link set vxlan10 mtu 1450
+</code></pre>
+<p><strong>Appendix C — WireGuard</strong></p>
+<pre><code>wg genkey | tee A.priv | wg pubkey &gt; A.pub
+wg genkey | tee B.priv | wg pubkey &gt; B.pub
+# A
+ip netns exec siteA ip link add wg0 type wireguard
+ip netns exec siteA ip addr add 10.77.0.1/24 dev wg0
+ip netns exec siteA wg set wg0 private-key ./A.priv listen-port 51820 peer $(cat B.pub) endpoint 198.51.100.2:51820 allowed-ips 10.77.0.2/32
+ip netns exec siteA ip link set wg0 up
+# B
+ip netns exec siteB ip link add wg0 type wireguard
+ip netns exec siteB ip addr add 10.77.0.2/24 dev wg0
+ip netns exec siteB wg set wg0 private-key ./B.priv listen-port 51820 peer $(cat A.pub) endpoint 198.51.100.1:51820 allowed-ips 10.77.0.1/32
+ip netns exec siteB ip link set wg0 up
+ip netns exec siteA ping -c3 10.77.0.2 ; ip netns exec siteA wg show wg0
+# common fix: allowed-ips must include peer's inner IP; pubkey must be the PEER's (not own)
+</code></pre>
+<p><strong>Appendix D — DHCP (dnsmasq)</strong></p>
+<pre><code>cat &gt; /tmp/dnsmasq-lab.conf &lt;&lt;'EOF'
+interface=s-lan
+bind-interfaces
+dhcp-range=192.168.100.50,192.168.100.150,12h
+dhcp-option=3,192.168.100.1
+dhcp-option=6,192.168.100.1
+domain=lab.local
+log-dhcp
+EOF
+ip netns exec srv dnsmasq -d -C /tmp/dnsmasq-lab.conf
+ip netns exec client dhclient -v c-lan    # or: dhcpcd c-lan
+ip netns exec client ip addr show c-lan   # 192.168.100.x
+ip netns exec client ip route             # default via .1
+# leases: /var/lib/misc/dnsmasq.leases (or see -d log)
+</code></pre>
+<p><strong>Appendix E — DNS (dnsmasq)</strong></p>
+<pre><code># append to /tmp/dnsmasq-lab.conf:
+#   domain-needed
+#   bogus-priv
+#   server=1.1.1.1
+#   address=/web.lab.local/192.168.100.10
+#   log-queries
+#   cache-size=1000
+ip netns exec srv dnsmasq -d -C /tmp/dnsmasq-lab.conf
+ip netns exec client dig @192.168.100.1 web.lab.local +short   # 192.168.100.10
+ip netns exec client dig @192.168.100.1 example.com +short     # upstream
+# Authoritative alt: BIND9 named + zone file (SOA/NS/A), or Unbound for recursion.
+</code></pre>
+<p><strong>Appendix F — Chaos faults: symptom → cause → fix</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Fault</th><th>Symptom</th><th>Root cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>GRE remote wrong</td><td>inner ping fail, underlay ok</td><td>endpoint mismatch</td><td>recreate gre1 with correct <code>remote</code></td></tr>
+<tr><td><code>ip_gre</code> not loaded</td><td>gre1 add fails / no traffic</td><td>module missing</td><td><code>modprobe ip_gre</code></td></tr>
+<tr><td>GRE inner route gone</td><td>tunnel up, remote subnet unreachable</td><td>missing route</td><td><code>ip route add &lt;subnet&gt; dev gre1</code></td></tr>
+<tr><td>VXLAN VNI mismatch</td><td>inner ping fail, udp 4789 seen both ways</td><td>VNI differs (10 vs 20)</td><td>set same <code>id</code> both ends</td></tr>
+<tr><td>VXLAN FDB missing</td><td>no traffic to remote VTEP</td><td>no flood entry</td><td><code>bridge fdb append 00:..00 dev vxlan10 dst &lt;peer&gt;</code></td></tr>
+<tr><td>UDP 4789 blocked</td><td>encap leaves but none arrives</td><td>firewall drop</td><td>allow udp 4789 on underlay path</td></tr>
+<tr><td>WG wrong pubkey</td><td><code>wg show</code> handshake stays 0</td><td>peer key incorrect</td><td>set correct PEER public key</td></tr>
+<tr><td>WG allowed-ips too narrow</td><td>handshake ok, ping fail</td><td>inner IP not in allowed-ips</td><td>widen allowed-ips to cover peer inner IP</td></tr>
+<tr><td>WG wrong endpoint port</td><td>no handshake</td><td>port mismatch</td><td>fix <code>endpoint &lt;ip&gt;:51820</code></td></tr>
+<tr><td>dnsmasq down / wrong iface</td><td>no DHCP / no DNS</td><td>service/interface</td><td>start dnsmasq with <code>interface=s-lan</code></td></tr>
+<tr><td>dhcp-range missing</td><td>client gets no lease</td><td>no pool</td><td>add <code>dhcp-range=...</code></td></tr>
+<tr><td>UDP 67/68 blocked</td><td>DISCOVER sent, no OFFER</td><td>firewall</td><td>allow 67/68</td></tr>
+<tr><td>DNS upstream missing</td><td>local ok, public fail</td><td>no <code>server=</code></td><td>add upstream <code>server=1.1.1.1</code></td></tr>
+<tr><td>client resolver wrong</td><td>dig @server works, plain lookup fails</td><td>resolv.conf</td><td>point resolver to .1 (or re-DHCP)</td></tr>
+</tbody></table>
+</div>
+<p><strong>Tell-tales:</strong> <em>underlay ping fail</em> → fix underlay first; <em>encap leaves but none arrives</em> → firewall/port; <em>handshake 0</em> → key/endpoint/port; <em>handshake ok ping fail</em> → allowed-ips/route; <em>small ok big fail</em> → MTU; <em>DISCOVER but no OFFER</em> → DHCP server/segment/firewall.</p>
+<hr />
+<h2 id="8-appendix-z-instructor-fault-injection--reset-scripts"><a class="header" href="#8-appendix-z-instructor-fault-injection--reset-scripts">8. Appendix Z: Instructor Fault-Injection &amp; Reset Scripts</a></h2>
+<blockquote>
+<p>Instructor ke liye. Candidate ko mat dikhao jab tak solve na ho. 🙂</p>
+</blockquote>
+<h3 id="z1--reset-rebuild-clean"><a class="header" href="#z1--reset-rebuild-clean">Z.1 — Reset (rebuild clean)</a></h3>
+<pre><code>#!/usr/bin/env bash
+# reset-lab.sh
+sudo pkill -f 'dnsmasq.*dnsmasq-lab.conf' 2&gt;/dev/null || true
+for ns in siteA siteB srv client; do sudo ip netns del $ns 2&gt;/dev/null || true; done
+sudo ip link del br-underlay 2&gt;/dev/null || true
+sudo ip link del br-lan 2&gt;/dev/null || true
+sleep 1
+bash underlay-setup.sh
+bash lan-setup.sh
+echo "Clean lab ready. Rebuild your tunnels / dnsmasq as needed."
+</code></pre>
+<h3 id="z2--random-fault-injector-assumes-tunnels--dnsmasq-already-up"><a class="header" href="#z2--random-fault-injector-assumes-tunnels--dnsmasq-already-up">Z.2 — Random fault injector (assumes tunnels + dnsmasq already up)</a></h3>
+<pre><code>#!/usr/bin/env bash
+# inject-fault.sh — picks ONE random fault. Don't reveal to candidate.
+F=$(( (RANDOM % 12) + 1 ))
+case $F in
+ 1) sudo ip netns exec siteA ip link del gre1 2&gt;/dev/null; sudo ip netns exec siteA ip link add gre1 type gre local 198.51.100.1 remote 198.51.100.99 ttl 255; sudo ip netns exec siteA ip addr add 10.99.0.1/30 dev gre1; sudo ip netns exec siteA ip link set gre1 up ;;  # GRE wrong remote
+ 2) sudo ip netns exec siteA ip route del 10.0.20.0/24 2&gt;/dev/null || true ;;                              # GRE inner route gone
+ 3) sudo ip netns exec siteB ip link set vxlan10 type vxlan id 20 2&gt;/dev/null || true ;;                   # VXLAN VNI mismatch (recreate may be needed)
+ 4) sudo ip netns exec siteA bridge fdb del 00:00:00:00:00:00 dev vxlan10 2&gt;/dev/null || true ;;           # VXLAN FDB gone
+ 5) sudo ip netns exec siteA iptables -A INPUT -p udp --dport 4789 -j DROP ;;                              # block VXLAN
+ 6) sudo ip netns exec siteA wg set wg0 peer $(cat B.pub) allowed-ips 10.88.0.0/32 2&gt;/dev/null || true ;;  # WG allowed-ips wrong
+ 7) sudo ip netns exec siteA wg set wg0 peer $(cat B.pub) endpoint 198.51.100.2:51999 2&gt;/dev/null || true ;; # WG wrong port
+ 8) sudo ip netns exec siteA iptables -A INPUT -p udp --dport 51820 -j DROP ;;                             # block WG
+ 9) sudo pkill -f 'dnsmasq.*dnsmasq-lab.conf' ;;                                                           # DHCP/DNS down
+ 10) sudo sed -i 's/^server=1.1.1.1/#server=1.1.1.1/' /tmp/dnsmasq-lab.conf; sudo pkill -HUP -f dnsmasq ;; # DNS upstream removed
+ 11) sudo ip netns exec siteA ip link set gre1 mtu 600 2&gt;/dev/null || true ;;                              # GRE tiny MTU
+ 12) sudo ip netns exec srv iptables -A INPUT -p udp --dport 67 -j DROP ;;                                 # block DHCP
+esac
+echo "Fault injected. Candidate: diagnose &amp; fix. (instructor note: #$F)"
+</code></pre>
+<h3 id="z3--quick-verify"><a class="header" href="#z3--quick-verify">Z.3 — Quick verify</a></h3>
+<pre><code>sudo ip netns exec siteA ping -c2 10.99.0.2      # GRE
+sudo ip netns exec siteA ping -c2 10.0.10.2      # VXLAN
+sudo ip netns exec siteA ping -c2 10.77.0.2      # WireGuard
+sudo ip netns exec client dig @192.168.100.1 web.lab.local +short
+</code></pre>
+<hr />
+<h2 id="9-reference-links"><a class="header" href="#9-reference-links">9. Reference Links</a></h2>
+<blockquote>
+<p>Offline-likha hai — links verify kar lein.</p>
+</blockquote>
+<ul>
+<li>GRE / IP tunneling (<code>ip-link</code>/<code>ip-tunnel</code>) — https://man7.org/linux/man-pages/man8/ip-tunnel.8.html</li>
+<li>Kernel: GRE — https://www.kernel.org/doc/html/latest/networking/gre.html</li>
+<li>VXLAN (kernel docs) — https://www.kernel.org/doc/Documentation/networking/vxlan.txt</li>
+<li>VXLAN how-to (Vincent Bernat) — https://vincent.bernat.ch/en/blog/2017-vxlan-linux</li>
+<li>WireGuard official — https://www.wireguard.com/</li>
+<li>WireGuard quickstart — https://www.wireguard.com/quickstart/</li>
+<li><code>wg</code>/<code>wg-quick</code> man pages — https://git.zx2c4.com/wireguard-tools/about/</li>
+<li>dnsmasq man page — https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html</li>
+<li>dnsmasq setup (Arch) — https://wiki.archlinux.org/title/Dnsmasq</li>
+<li>ISC Kea DHCP (modern) — https://www.isc.org/kea/</li>
+<li>BIND9 (authoritative/recursive DNS) — https://bind9.readthedocs.io/</li>
+<li>Unbound (recursive resolver) — https://nlnetlabs.nl/documentation/unbound/</li>
+<li><code>dig</code> man page — https://man7.org/linux/man-pages/man1/dig.1.html</li>
+</ul>
+<hr />
+<p><em>Tunnels mein hamesha do duniya hoti hain —<strong>underlay</strong> aur <strong>overlay</strong>. Troubleshoot karte waqt pehle underlay, phir overlay. DNS/DHCP mein "kaun serve kar raha, client kis segment par, kaunse ports khule" — yeh teen sawaal 90% problems solve kar dete hain. MTU ko mat bhoolna! Keyboard par karo. 🧠🛠️</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="lab3-bandwidth-chaos.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="lab5-vpn-ipsec-ssl.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="lab3-bandwidth-chaos.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="lab5-vpn-ipsec-ssl.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>

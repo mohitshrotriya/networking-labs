@@ -1,0 +1,685 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Lab 1 — Linux Networking Services - Linux Networking Labs</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "navy";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="introduction.html">Introduction</a></li><li class="chapter-item expanded affix "><li class="part-title">Foundations</li><li class="chapter-item expanded "><a href="primer-networking-basics.html"><strong aria-hidden="true">1.</strong> Primer — Networking Basics</a></li><li class="chapter-item expanded affix "><li class="part-title">Hands-On Labs</li><li class="chapter-item expanded "><a href="lab1-networking-services.html" class="active"><strong aria-hidden="true">2.</strong> Lab 1 — Linux Networking Services</a></li><li class="chapter-item expanded "><a href="lab2-linux-interfaces.html"><strong aria-hidden="true">3.</strong> Lab 2 — Linux Interfaces</a></li><li class="chapter-item expanded "><a href="lab3-bandwidth-chaos.html"><strong aria-hidden="true">4.</strong> Lab 3 — Bandwidth, Shaping & Chaos</a></li><li class="chapter-item expanded "><a href="lab4-tunnels-dns-dhcp.html"><strong aria-hidden="true">5.</strong> Lab 4 — Tunnels, DNS & DHCP</a></li><li class="chapter-item expanded "><a href="lab5-vpn-ipsec-ssl.html"><strong aria-hidden="true">6.</strong> Lab 5 — VPNs (IPSec & SSL/TLS)</a></li><li class="chapter-item expanded "><a href="lab6-ovs-ovn-openflow.html"><strong aria-hidden="true">7.</strong> Lab 6 — OVS, OVN, OpenFlow</a></li><li class="chapter-item expanded "><a href="lab7-frr-nftables-conntrack.html"><strong aria-hidden="true">8.</strong> Lab 7 — FRR, nftables, conntrack</a></li><li class="chapter-item expanded "><a href="lab8-tls-pki.html"><strong aria-hidden="true">9.</strong> Lab 8 — TLS/PKI & Certificates</a></li><li class="chapter-item expanded affix "><li class="part-title">Assessment</li><li class="chapter-item expanded "><a href="final-exam.html"><strong aria-hidden="true">10.</strong> Final Exam (4 Hours)</a></li><li class="chapter-item expanded affix "><li class="part-title">Appendix</li><li class="chapter-item expanded "><a href="appendix-services-detailed.html"><strong aria-hidden="true">11.</strong> Appendix — Networking Services</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Linux Networking Labs</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs/edit/main/src/src/lab1-networking-services.md" title="Suggest an edit" aria-label="Suggest an edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="linux-networking-labs--scenario--hints-edition-hinglish"><a class="header" href="#linux-networking-labs--scenario--hints-edition-hinglish">Linux Networking Labs — Scenario &amp; Hints Edition (Hinglish)</a></h1>
+<blockquote>
+<p>Yeh version <strong>challenge-based</strong> hai. Har lab ek <strong>scenario</strong> (problem) deta hai, kuch <strong>constraints/requirements</strong> , ek <strong>success criteria</strong> (kaise pata chalega ki ho gaya), aur phir <strong>progressive hints</strong> (Hint 1 → 2 → 3) + ek <strong>commands toolbox</strong>. Poora solution upar nahi diya gaya — aapko khud build karna hai. Agar atak jayein, to end mein <strong>Appendix: Solution Sketches</strong> hai self-check ke liye.</p>
+<p><strong>Kaise use karein:</strong> Pehle scenario padho → khud try karo → atko to Hint 1 kholo → phir Hint 2 → last resort Appendix. Hints ko jaldi mat dekho, sikhne ka maza wahi hai. 🙂</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of Contents</a></h2>
+<ol start="0">
+<li>Lab Setup &amp; Conventions</li>
+<li>Scenario A — Office Router (gateway, static routes, subnets)</li>
+<li>Scenario B — NAT Router (SNAT &amp; DNAT)</li>
+<li>Scenario C — Caching Proxy (Squid)</li>
+<li>Scenario D — Firewall + API Server + Mail Server</li>
+<li>Scenario E — Load Balancers (Nginx / HAProxy)</li>
+<li>Scenario F — API Gateway (no auth)</li>
+<li>Capstone — Sab kuch jod do</li>
+<li>Appendix: Solution Sketches (spoilers!)</li>
+<li>Reference Links</li>
+</ol>
+<hr />
+<h2 id="0-lab-setup--conventions"><a class="header" href="#0-lab-setup--conventions">0. Lab Setup &amp; Conventions</a></h2>
+<h3 id="environment-koi-bhi-chunें"><a class="header" href="#environment-koi-bhi-chunें">Environment (koi bhi chunें)</a></h3>
+<ul>
+<li><strong>VMs:</strong> VirtualBox/KVM par 3–4 chhoti Ubuntu 22.04/24.04 ya Rocky 9 VMs.</li>
+<li><strong>Network namespaces:</strong> Ek hi laptop par <code>ip netns</code> se topology — fast aur RAM-friendly (Scenario A ke liye perfect).</li>
+<li><strong>Containers:</strong> LXD/Podman (networking thoda alag).</li>
+</ul>
+<h3 id="distro-cheat-sheet"><a class="header" href="#distro-cheat-sheet">Distro cheat sheet</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Kaam</th><th>Ubuntu</th><th>Rocky</th></tr></thead><tbody>
+<tr><td>Install</td><td><code>sudo apt install &lt;pkg&gt;</code></td><td><code>sudo dnf install &lt;pkg&gt;</code></td></tr>
+<tr><td>Firewall</td><td><code>ufw</code> / <code>nftables</code></td><td><code>firewalld</code></td></tr>
+<tr><td>Services</td><td><code>systemctl</code></td><td><code>systemctl</code></td></tr>
+</tbody></table>
+</div>
+<h3 id="ground-rules"><a class="header" href="#ground-rules">Ground rules</a></h3>
+<ul>
+<li>Sab commands <code>sudo</code>/root se.</li>
+<li>IPs example hain — apne hisaab se adjust karein.</li>
+<li><strong>Remote machine par firewall on karne se pehle SSH (22) allow karna na bhoolें</strong> — warna lock out!</li>
+</ul>
+<h3 id="warm-up-yeh-khud-kar-lo"><a class="header" href="#warm-up-yeh-khud-kar-lo">Warm-up (yeh khud kar lo)</a></h3>
+<pre><code>ip -br addr ; ip route ; ss -tlnp ; uname -r ; cat /proc/sys/net/ipv4/ip_forward
+</code></pre>
+<hr />
+<h2 id="1-scenario-a--office-router-gateway-static-routes-subnets"><a class="header" href="#1-scenario-a--office-router-gateway-static-routes-subnets">1. Scenario A — Office Router (gateway, static routes, subnets)</a></h2>
+<h3 id="-the-scenario"><a class="header" href="#-the-scenario">🎯 The Scenario</a></h3>
+<p>Aapke office mein do departments hain, dono alag subnet par:</p>
+<ul>
+<li><strong>Sales:</strong> <code>10.10.1.0/24</code> — ek machine <strong>PC-A = 10.10.1.10</strong></li>
+<li><strong>Tech:</strong> <code>10.10.2.0/24</code> — ek machine <strong>PC-B = 10.10.2.10</strong></li>
+</ul>
+<p>Internet nahi chahiye. Bas dono departments ek dusre se <strong>baat kar sakein</strong> — beech mein ek <strong>Linux router</strong> baithega. Aur ek teesra subnet <strong><code>10.10.3.0/24</code></strong> doosre router <strong>R2 (10.10.2.2)</strong> ke peeche hai jahaan tak office router ko pahunchna hai.</p>
+<h3 id="-requirements--constraints"><a class="header" href="#-requirements--constraints">📋 Requirements / Constraints</a></h3>
+<ol>
+<li>Router ke <strong>2 interfaces</strong> honge — har subnet ka <strong>gateway IP</strong> (<code>.1</code>).</li>
+<li>PC-A aur PC-B ek dusre ko (alag subnet hote hue) ping kar sakein.</li>
+<li>Office router ko <code>10.10.3.0/24</code> ke liye <strong>static route</strong> chahiye (next-hop = <code>10.10.2.2</code>).</li>
+<li>Solution reboot ke baad bhi survive kare (<strong>persist</strong>).</li>
+</ol>
+<h3 id="-success-criteria"><a class="header" href="#-success-criteria">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ping 10.10.2.10</code> from PC-A works.</li>
+<li><code>traceroute 10.10.2.10</code> ka <strong>pehla hop = 10.10.1.1</strong> (router).</li>
+<li>Router ki <code>ip route</code> mein <code>10.10.3.0/24 via 10.10.2.2</code> dikhe.</li>
+</ul>
+<h3 id="-hints"><a class="header" href="#-hints">💡 Hints</a></h3>
+<p><strong>Hint 1 — Architecture / soch</strong></p>
+<ul>
+<li>Alag subnets ke beech traffic ke liye ek device chahiye jo <strong>Layer 3 forwarding</strong> kare. Linux yeh kar sakta hai — bas ek kernel knob ON karna padta hai.</li>
+<li>Har PC ko apne subnet ke router IP ko <strong>default gateway</strong> banana padega, warna woh "doosra subnet kaise pahunchun" nahi jaanega.</li>
+<li>Single laptop par poora topology chahiye? <strong>network namespaces</strong> (3 namespaces + veth pairs) sabse साफ tareeka hai.</li>
+</ul>
+<p><strong>Hint 2 — Keywords / commands toolbox</strong></p>
+<ul>
+<li>Forwarding knob: <code>net.ipv4.ip_forward</code> (dekho <code>sysctl</code>).</li>
+<li>Virtual cable + virtual machines: <code>ip link add ... type veth peer name ...</code>, <code>ip netns add</code>, <code>ip link set &lt;dev&gt; netns &lt;ns&gt;</code>.</li>
+<li>Address &amp; up: <code>ip addr add</code>, <code>ip link set &lt;dev&gt; up</code>.</li>
+<li>Default gateway client par: <code>ip route add default via &lt;gw&gt;</code>.</li>
+<li>Static route router par: <code>ip route add &lt;network&gt;/&lt;mask&gt; via &lt;next-hop&gt;</code>.</li>
+<li>Verify: <code>ip route</code>, <code>traceroute</code>, <code>ping</code>.</li>
+</ul>
+<p><strong>Hint 3 — Step skeleton (fill the blanks)</strong></p>
+<pre><code>1. namespaces banao: pcA, router, pcB
+2. veth pairs banao aur unke sire correct namespaces mein daalo
+3. har interface ko IP do + up karo (router ke 2 IPs: .1 dono subnets ke)
+4. router namespace mein ip_forward = 1  set karo   &lt;-- yeh bhoolna mat
+5. pcA / pcB par default gateway set karo (apne .1 ki taraf)
+6. router par 10.10.3.0/24 ka static route via 10.10.2.2
+7. Persist: sysctl.d file + Netplan(Ubuntu) ya nmcli(Rocky)
+</code></pre>
+<p>Ab khud commands likho. Atak gaye to Appendix A dekho.</p>
+<hr />
+<h2 id="2-scenario-b--nat-router-snat--dnat"><a class="header" href="#2-scenario-b--nat-router-snat--dnat">2. Scenario B — NAT Router (SNAT &amp; DNAT)</a></h2>
+<h3 id="-the-scenario-1"><a class="header" href="#-the-scenario-1">🎯 The Scenario</a></h3>
+<p>Wahi office router. Ab do naye kaam:</p>
+<ul>
+<li><strong>(SNAT)</strong> Sales subnet <code>10.10.1.0/24</code> ke saare clients ek hi <strong>uplink interface (<code>eth1</code>)</strong> ke peeche chhup kar bahar jaayein (jaise ghar ka router — private IPs hide ho jayein).</li>
+<li><strong>(DNAT)</strong> Bahar se aane wala traffic jo router ke <strong>port 8080</strong> par aaye, woh internal web server <strong><code>10.10.1.20:80</code></strong> par forward ho (port forwarding).</li>
+</ul>
+<h3 id="-requirements"><a class="header" href="#-requirements">📋 Requirements</a></h3>
+<ol>
+<li>Forwarding ON hona chahiye.</li>
+<li>SNAT: dynamic uplink ke liye masquerade, fixed uplink ke liye explicit SNAT — dono samajh ke ek choose karo.</li>
+<li>DNAT: outside <code>:8080</code> → inside <code>10.10.1.20:80</code>, return path bhi kaam kare.</li>
+<li>Rules persist karein.</li>
+</ol>
+<h3 id="-success-criteria-1"><a class="header" href="#-success-criteria-1">✅ Success Criteria</a></h3>
+<ul>
+<li>Internal client bahar access kare; router par <code>conntrack -L</code> mein translation dikhe.</li>
+<li>Outside se <code>curl http://&lt;router-uplink-ip&gt;:8080</code> → internal server ka response.</li>
+</ul>
+<h3 id="-hints-1"><a class="header" href="#-hints-1">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>NAT bhi <strong>forwarding</strong> ke bina kaam nahi karega — pehle wahi knob.</li>
+<li>SNAT outgoing packet ki <strong>source</strong> badalta hai; DNAT incoming packet ki <strong>destination</strong> badalta hai. Dono alag <strong>NAT chains</strong> par lagते hain.</li>
+<li>Reply traffic ka khayal <strong>connection tracking</strong> (conntrack) rakhta hai — aapko ulta rule manually nahi banana padta, bas forward allow + NAT chain sahi ho.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li><strong>iptables</strong> NAT: table <code>nat</code>, chains <code>POSTROUTING</code> (SNAT/MASQUERADE) aur <code>PREROUTING</code> (DNAT).
+<ul>
+<li>Targets dhundo: <code>MASQUERADE</code>, <code>SNAT --to-source</code>, <code>DNAT --to-destination</code>.</li>
+</ul>
+</li>
+<li><strong>nftables</strong> : <code>add table ip nat</code>, <code>add chain ... type nat hook postrouting/prerouting ...</code>, statements <code>masquerade</code> / <code>snat to</code> / <code>dnat to</code>.</li>
+<li><strong>firewalld</strong> shortcut: <code>--add-masquerade</code>, <code>--add-forward-port=...</code>.</li>
+<li>Inspect: <code>conntrack -L</code>, <code>iptables -t nat -L -nv</code>, <code>nft list table ip nat</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>SNAT:
+  POSTROUTING chain par, oif = eth1, source = 10.10.1.0/24 -&gt; masquerade (ya snat to &lt;fixed-ip&gt;)
+
+DNAT:
+  PREROUTING chain par, iif = eth1, tcp dport 8080 -&gt; dnat to 10.10.1.20:80
+  FORWARD allow karo internal server tak (agar firewall default-drop hai)
+
+Persist: iptables-persistent / nftables.conf / firewalld --permanent
+</code></pre>
+<p>Detailed commands → Appendix B.</p>
+<hr />
+<h2 id="3-scenario-c--caching-proxy-squid"><a class="header" href="#3-scenario-c--caching-proxy-squid">3. Scenario C — Caching Proxy (Squid)</a></h2>
+<h3 id="-the-scenario-2"><a class="header" href="#-the-scenario-2">🎯 The Scenario</a></h3>
+<p>Office ka bandwidth bach-bachao. Ek <strong>Squid forward proxy</strong> lagao jisse:</p>
+<ul>
+<li>Sirf <strong>office LAN (<code>10.10.1.0/24</code>)</strong> ke clients hi proxy use kar sakein (baaki sab deny).</li>
+<li>Frequently accessed HTTP content <strong>cache</strong> ho jaaye (dobara fast mile).</li>
+<li><strong>Bonus:</strong> <code>facebook.com</code> aur <code>tiktok.com</code> block ho jaayein.</li>
+</ul>
+<h3 id="-requirements-1"><a class="header" href="#-requirements-1">📋 Requirements</a></h3>
+<ol>
+<li>Squid listen kare apne default port par.</li>
+<li>Sirf office subnet allow, baaki deny (ACL order matter karta hai!).</li>
+<li>Cache directory initialize ho aur kaam kare.</li>
+<li>Do blocked domains.</li>
+</ol>
+<h3 id="-success-criteria-2"><a class="header" href="#-success-criteria-2">✅ Success Criteria</a></h3>
+<ul>
+<li>Office client se <code>curl -x http://&lt;squid&gt;:3128 http://example.com</code> chale; LAN ke bahar se na chale.</li>
+<li><code>access.log</code> mein same page dobaar load par <strong>TCP_HIT / TCP_MEM_HIT</strong> dikhe.</li>
+<li>Blocked sites par "access denied".</li>
+</ul>
+<h3 id="-hints-2"><a class="header" href="#-hints-2">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Squid ka pura behaviour ek config file se control hota hai. ACLs <strong>upar se neeche</strong> evaluate hoti hain — pehla match jeet jaata hai, isliye <code>allow</code> aur <code>deny</code> ka <strong>order</strong> crucial hai.</li>
+<li>Cache directory ko service start se pehle <strong>initialize</strong> karna padta hai (warna Squid complain karega).</li>
+<li>HTTPS encrypted hota hai — uska content by default cache nahi hota (sirf tunnel). Caching verify HTTP par karo.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Config file: <code>/etc/squid/squid.conf</code>. Directives dhundo: <code>http_port</code>, <code>acl ... src ...</code>, <code>acl ... dstdomain ...</code>, <code>http_access allow/deny</code>, <code>cache_dir</code>, <code>cache_mem</code>, <code>visible_hostname</code>.</li>
+<li>Cache init: <code>squid -z</code>.</li>
+<li>Service: <code>systemctl enable --now squid</code>, reload after edits.</li>
+<li>Logs: <code>/var/log/squid/access.log</code> (live: <code>tail -f</code>). HIT/MISS keywords dekho.</li>
+<li>Client side: <code>curl -x http://&lt;proxy&gt;:3128 ...</code> ya <code>http_proxy</code> env var.</li>
+<li>Firewall: port <code>3128</code> open karo.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>1. install squid
+2. backup squid.conf, phir:
+     - http_port 3128
+     - acl office_lan src 10.10.1.0/24
+     - acl blocked dstdomain .facebook.com .tiktok.com
+     - http_access deny blocked
+     - http_access allow office_lan
+     - http_access deny all          &lt;-- order important
+     - cache_dir ufs /var/spool/squid 1000 16 256
+3. squid -z ; enable --now
+4. firewall: open 3128
+5. test + tail access.log (HIT/MISS)
+</code></pre>
+<p>Full config → Appendix C.</p>
+<hr />
+<h2 id="4-scenario-d--firewall--api-server--mail-server"><a class="header" href="#4-scenario-d--firewall--api-server--mail-server">4. Scenario D — Firewall + API Server + Mail Server</a></h2>
+<h3 id="-the-scenario-3"><a class="header" href="#-the-scenario-3">🎯 The Scenario</a></h3>
+<p>Ek hardened office server chahiye jo:</p>
+<ul>
+<li><strong>Default-deny firewall</strong> chalaye — sirf zaroori ports khule (SSH, HTTP, API, SMTP).</li>
+<li>Ek <strong>JSON API server</strong> serve kare with endpoints <code>/api/health</code> aur <code>/api/time</code>, jo reboot ke baad bhi auto-start ho (service ban kar).</li>
+<li>Ek <strong>internal SMTP mail server</strong> (Postfix) chale jo office LAN se mail relay kare, aur local delivery test ho jaaye.</li>
+</ul>
+<h3 id="-requirements-2"><a class="header" href="#-requirements-2">📋 Requirements</a></h3>
+<ol>
+<li>Firewall: incoming default deny, SSH (22) khula, plus HTTP(80) + API(5000) + SMTP(25).</li>
+<li>API: Python (Flask+Gunicorn) ya koi bhi stack, <strong>systemd service</strong> banao.</li>
+<li>Mail: Postfix <code>mynetworks</code> mein office LAN, local mailbox delivery verify.</li>
+</ol>
+<h3 id="-success-criteria-3"><a class="header" href="#-success-criteria-3">✅ Success Criteria</a></h3>
+<ul>
+<li><code>ufw status</code> / <code>firewall-cmd --list-all</code> mein sirf allowed ports.</li>
+<li><code>curl http://localhost:5000/api/health</code> → <code>{"status":"ok",...}</code>; reboot ke baad bhi service up.</li>
+<li><code>echo ... | mail -s test user@localhost</code> → mail log mein delivered; mailbox mein dikhe.</li>
+</ul>
+<h3 id="-hints-3"><a class="header" href="#-hints-3">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>Firewall ka mantra: <strong>default deny incoming</strong> , phir selectively allow. SSH pehle allow karo warna khud bahar ho jaoge.</li>
+<li>API ko "hamesha chalti rahe + crash par restart" banane ke liye use process manager — Linux par yeh <strong>systemd unit</strong> hota hai (<code>Restart=always</code>).</li>
+<li>Postfix mein "kaun relay kar sakta hai" <code>mynetworks</code> decide karta hai; "kaunse domain ki mail local accept hogi" <code>mydestination</code>.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Firewall: <code>ufw default deny incoming</code>, <code>ufw allow &lt;port&gt;/tcp</code>, <code>ufw enable</code>; ya <code>firewall-cmd --add-service/--add-port --permanent</code> + <code>--reload</code>.</li>
+<li>API stack: <code>flask</code>, <code>gunicorn --bind 0.0.0.0:5000 app:app</code>.</li>
+<li>systemd unit fields dhundo: <code>[Service] ExecStart=</code>, <code>WorkingDirectory=</code>, <code>Restart=</code>, <code>[Install] WantedBy=multi-user.target</code>; phir <code>daemon-reload</code> + <code>enable --now</code>.</li>
+<li>Mail: install <code>postfix</code> + <code>mailutils</code>/<code>mailx</code>. Config <code>/etc/postfix/main.cf</code> keys: <code>myhostname</code>, <code>mydomain</code>, <code>inet_interfaces</code>, <code>mydestination</code>, <code>mynetworks</code>.</li>
+<li>Test mail: <code>mail -s ...</code>, logs <code>/var/log/mail.log</code> (Ubuntu) / <code>/var/log/maillog</code> (Rocky). Manual: <code>telnet localhost 25</code> → <code>EHLO/MAIL FROM/RCPT TO/DATA/QUIT</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>FIREWALL: default deny in -&gt; allow 22 -&gt; enable -&gt; allow 80,5000,25
+API:      app.py (2 routes) -&gt; gunicorn bind 5000 -&gt; systemd unit -&gt; enable --now -&gt; curl test
+MAIL:     install postfix -&gt; set myhostname/mynetworks(10.10.1.0/24)/mydestination
+          -&gt; enable --now -&gt; open 25 -&gt; send test mail -&gt; check log + mailbox
+</code></pre>
+<p>Details → Appendix D.</p>
+<hr />
+<h2 id="5-scenario-e--load-balancers-nginx--haproxy"><a class="header" href="#5-scenario-e--load-balancers-nginx--haproxy">5. Scenario E — Load Balancers (Nginx / HAProxy)</a></h2>
+<h3 id="-the-scenario-4"><a class="header" href="#-the-scenario-4">🎯 The Scenario</a></h3>
+<p>Ek web app par load badh raha hai. Do backend servers ke beech traffic <strong>distribute</strong> karo aur <strong>fault-tolerance</strong> lao — agar ek backend mar jaaye, traffic automatically dusre par jaaye.</p>
+<p>Backends test ke liye: do simple HTTP servers — <strong>Server-1 (port 8001)</strong> aur <strong>Server-2 (port 8002)</strong> — har ek apna naam return kare.</p>
+<p>Do alag tools se solve karo:</p>
+<ul>
+<li><strong>(E1)</strong> Nginx ko load balancer banao (round-robin), aur ek aisa mode bhi try karo jisme same client baar-baar <strong>same backend</strong> par jaaye (sticky).</li>
+<li><strong>(E2)</strong> HAProxy se load balance + <strong>health check</strong> + ek <strong>stats dashboard</strong>.</li>
+</ul>
+<h3 id="-requirements-3"><a class="header" href="#-requirements-3">📋 Requirements</a></h3>
+<ol>
+<li>Round-robin distribution clearly dikhe (request alternate karein).</li>
+<li>HAProxy mein health check ho; ek backend band karo to LB use dead server ko skip kare.</li>
+<li>HAProxy stats page accessible ho.</li>
+</ol>
+<h3 id="-success-criteria-4"><a class="header" href="#-success-criteria-4">✅ Success Criteria</a></h3>
+<ul>
+<li><code>for i in $(seq 1 6); do curl -s http://localhost/; done</code> → SERVER 1 / SERVER 2 alternate.</li>
+<li>Ek backend kill karo → LB sirf zinda backend ko bheje (no errors).</li>
+<li>HAProxy: <code>http://&lt;ip&gt;:8404/stats</code> dashboard khule.</li>
+</ul>
+<h3 id="-hints-4"><a class="header" href="#-hints-4">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>LB ek <strong>reverse proxy</strong> hai jo ek "pool of backends" ke saamne baithta hai. Aapko (a) backend pool define karna hai, (b) ek listening frontend, aur (c) ek balancing algorithm.</li>
+<li>"Same client → same backend" ke liye ek <strong>session-affinity/sticky</strong> algorithm chahiye (hash-based).</li>
+<li>Fault tolerance = LB ko backend ki <strong>health</strong> check karni aati ho.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Dummy backends: <code>python3 -m http.server &lt;port&gt;</code> ek folder mein jisme <code>index.html</code> ho.</li>
+<li><strong>Nginx:</strong> <code>upstream &lt;name&gt; { server ...; server ...; }</code> + <code>server { listen 80; location / { proxy_pass http://&lt;name&gt;; } }</code>. Algorithms: default round-robin, <code>least_conn</code>, <code>ip_hash</code> (sticky), <code>weight=</code>. Ubuntu par default site hata do (port 80 clash).</li>
+<li><strong>HAProxy:</strong> <code>/etc/haproxy/haproxy.cfg</code> — sections <code>frontend</code>, <code>backend</code>, <code>listen</code>. Keywords: <code>bind</code>, <code>default_backend</code>, <code>balance roundrobin</code>, <code>server s1 ... check</code>, <code>option httpchk</code>, stats: <code>stats enable</code>, <code>stats uri</code>.</li>
+<li>Validate config: <code>nginx -t</code>, <code>haproxy -c -f &lt;file&gt;</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>Backends: start 2x python http.server (8001, 8002) with distinct index.html
+
+Nginx LB:
+  upstream pool { server 127.0.0.1:8001; server 127.0.0.1:8002; }
+  server { listen 80; location / { proxy_pass http://pool; } }
+  (sticky: add ip_hash; inside upstream)
+
+HAProxy:
+  frontend http_in -&gt; bind *:8080 -&gt; default_backend web
+  backend web -&gt; balance roundrobin -&gt; option httpchk GET / -&gt; server s1/s2 ... check
+  listen stats -&gt; bind *:8404 -&gt; stats enable -&gt; stats uri /stats
+</code></pre>
+<p>Full configs → Appendix E.</p>
+<hr />
+<h2 id="6-scenario-f--api-gateway-no-auth"><a class="header" href="#6-scenario-f--api-gateway-no-auth">6. Scenario F — API Gateway (no auth)</a></h2>
+<h3 id="-the-scenario-5"><a class="header" href="#-the-scenario-5">🎯 The Scenario</a></h3>
+<p>Microservices aa gaye. Ek <strong>single entry point (API gateway)</strong> banao jo path ke hisaab se route kare:</p>
+<ul>
+<li><code>/api/users/*</code> → <strong>users-service (port 9001)</strong></li>
+<li><code>/api/orders/*</code> → <strong>orders-service (port 9002)</strong></li>
+<li><code>/healthz</code> → gateway khud <code>200 OK</code> de</li>
+<li>Koi aur path → <code>404</code> JSON error</li>
+<li><strong>Bonus:</strong> har client IP par simple <strong>rate limiting</strong> (e.g. ~10 req/s).</li>
+</ul>
+<p>Authentication abhi nahi (woh next stage). Gateway abhi "open" rahega.</p>
+<h3 id="-requirements-4"><a class="header" href="#-requirements-4">📋 Requirements</a></h3>
+<ol>
+<li>Path-based routing (do services).</li>
+<li>Gateway apna health endpoint de.</li>
+<li>Unknown route par clean 404.</li>
+<li>Rate limit lagao aur burst par <code>503</code> dikhe.</li>
+</ol>
+<h3 id="-success-criteria-5"><a class="header" href="#-success-criteria-5">✅ Success Criteria</a></h3>
+<ul>
+<li><code>curl :8000/api/users/</code> → users JSON; <code>/api/orders/</code> → orders JSON.</li>
+<li><code>/healthz</code> → ok; <code>/random</code> → 404.</li>
+<li>Tez loop bhejo → kuch requests <code>503</code>.</li>
+</ul>
+<h3 id="-hints-5"><a class="header" href="#-hints-5">💡 Hints</a></h3>
+<p><strong>Hint 1 — Soch</strong></p>
+<ul>
+<li>API gateway bhi ek <strong>reverse proxy</strong> hi hai, par yahaan focus <strong>path-based routing</strong> + cross-cutting concerns (rate limit, headers) par hai.</li>
+<li>Har service ke liye ek alag "upstream", aur har path ke liye ek alag location block jo us upstream par <code>proxy_pass</code> kare.</li>
+<li>Rate limiting Nginx ek "zone" (memory + rate) define karke deta hai, phir use location par apply karte ho.</li>
+</ul>
+<p><strong>Hint 2 — Toolbox</strong></p>
+<ul>
+<li>Dummy services: <code>python3 -m http.server 9001</code> / <code>9002</code>.</li>
+<li>Nginx directives: <code>upstream</code>, <code>location /api/users/ { proxy_pass http://users_svc/; }</code> (trailing slash ka matlab samjho — yeh path rewrite karta hai).</li>
+<li>Rate limit: <code>limit_req_zone $binary_remote_addr zone=&lt;name&gt;:10m rate=10r/s;</code> + <code>limit_req zone=&lt;name&gt; burst=20 nodelay;</code>.</li>
+<li>Fixed responses: <code>return 200 "..."</code> / <code>return 404 '{"error":"..."}'</code> + <code>add_header Content-Type ...</code>.</li>
+<li>Headers inject: <code>proxy_set_header X-Gateway ...</code>.</li>
+</ul>
+<p><strong>Hint 3 — Skeleton</strong></p>
+<pre><code>limit_req_zone ... zone=apilimit rate=10r/s;
+upstream users_svc  { server 127.0.0.1:9001; }
+upstream orders_svc { server 127.0.0.1:9002; }
+server {
+  listen 8000;
+  location /api/users/  { limit_req zone=apilimit burst=20 nodelay; proxy_pass http://users_svc/; }
+  location /api/orders/ { ... proxy_pass http://orders_svc/; }
+  location = /healthz   { return 200 "gateway-ok\n"; }
+  location /            { return 404 '{"error":"unknown route"}'; }
+}
+</code></pre>
+<p>Full config → Appendix F.</p>
+<hr />
+<h2 id="7-capstone--sab-kuch-jod-do"><a class="header" href="#7-capstone--sab-kuch-jod-do">7. Capstone — Sab kuch jod do</a></h2>
+<h3 id="-the-challenge"><a class="header" href="#-the-challenge">🎯 The Challenge</a></h3>
+<p>Ab in tukdon ko ek <strong>mini office network</strong> mein stitch karo. Suggested flow:</p>
+<pre><code>[Clients 10.10.1.0/24]
+      |
+   (Router + NAT + Firewall)   &lt;-- Scenario A + B + D
+      |  internal services:
+      |    - Squid proxy (C)        clients ka web traffic
+      |    - Load balancer (E)  --&gt;  backend web/API pool
+      |    - API gateway (F)   --&gt;  users-svc / orders-svc
+      |    - Mail server (D)
+</code></pre>
+<h3 id="apne-aap-se-poochho-design-questions"><a class="header" href="#apne-aap-se-poochho-design-questions">Apne aap se poochho (design questions)</a></h3>
+<ol>
+<li>Router par NAT aur firewall dono honge — <strong>rule order</strong> kya hoga (NAT vs filter)? Kya conflict ho sakta hai?</li>
+<li>Clients ko Squid ke through bhejna <strong>mandatory</strong> banana ho to (transparent proxy)? Kaunsi NAT redirect chahiye?</li>
+<li>Load balancer ko gateway ke <strong>piche</strong> rakhein ya <strong>aage</strong>? Dono ke trade-off?</li>
+<li>Firewall mein gateway/LB/proxy ke ports kaise expose karoge bina baaki sab khole?</li>
+<li>Reboot ke baad poora stack auto-up ho — kaunse cheezen persist karni padengi (sysctl, routes, nft/iptables, services)?</li>
+</ol>
+<blockquote>
+<p>Iska koi single "right" answer nahi — yahi engineering judgement hai. Apna diagram banao, justify karo, implement karo, aur <code>tcpdump</code>/<code>curl</code>/<code>traceroute</code> se prove karo ki traffic expected path se ja raha hai.</p>
+</blockquote>
+<h3 id="verification-ideas"><a class="header" href="#verification-ideas">Verification ideas</a></h3>
+<pre><code>ss -tlnp                       # har service apne port par?
+sudo tcpdump -i any port 80    # traffic kis raaste ja raha?
+traceroute &lt;target&gt;            # hops expected hain?
+curl -v &lt;endpoint&gt;             # response + headers (X-Gateway etc.)
+</code></pre>
+<hr />
+<h2 id="8-appendix-solution-sketches-spoilers"><a class="header" href="#8-appendix-solution-sketches-spoilers">8. Appendix: Solution Sketches (spoilers!)</a></h2>
+<blockquote>
+<p>⚠️ Pehle khud try karo. Yeh sirf <strong>sketches</strong> hain (exact commands jaisi pichle detailed guide mein thi) — ratta mat maaro, samajh kar likho.</p>
+</blockquote>
+<p><strong>Appendix A — Office Router</strong></p>
+<ul>
+<li>Forwarding: <code>sudo sysctl -w net.ipv4.ip_forward=1</code> (persist: <code>/etc/sysctl.d/99-router.conf</code>).</li>
+<li>Namespaces: <code>ip netns add {pcA,router,pcB}</code>; veth pairs <code>ip link add vethA type veth peer name vethA-r</code>; sire <code>ip link set vethA netns pcA</code> etc.</li>
+<li>IPs: router → <code>ip addr add 10.10.1.1/24 dev vethA-r</code> aur <code>10.10.2.1/24 dev vethB-r</code>; PCs → <code>.10</code> apne subnet mein.</li>
+<li>Gateways: <code>ip netns exec pcA ip route add default via 10.10.1.1</code> (PC-B → .2.1).</li>
+<li>Static route: <code>ip route add 10.10.3.0/24 via 10.10.2.2</code>.</li>
+<li>Persist: Netplan (Ubuntu) <code>addresses:</code> + <code>routes:</code>; Rocky <code>nmcli con mod ... +ipv4.routes</code>.</li>
+</ul>
+<p><strong>Appendix B — NAT (SNAT/DNAT)</strong></p>
+<ul>
+<li><code>sysctl -w net.ipv4.ip_forward=1</code>.</li>
+<li>iptables SNAT: <code>iptables -t nat -A POSTROUTING -s 10.10.1.0/24 -o eth1 -j MASQUERADE</code> (fixed IP: <code>-j SNAT --to-source &lt;ip&gt;</code>).</li>
+<li>iptables DNAT: <code>iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 8080 -j DNAT --to-destination 10.10.1.20:80</code> + <code>iptables -A FORWARD -p tcp -d 10.10.1.20 --dport 80 -j ACCEPT</code>.</li>
+<li>nftables: <code>nft add table ip nat</code>; postrouting <code>... masquerade</code>; prerouting <code>... dnat to 10.10.1.20:80</code>.</li>
+<li>firewalld: <code>--add-masquerade</code>; <code>--add-forward-port=port=8080:proto=tcp:toport=80:toaddr=10.10.1.20</code>.</li>
+<li>Inspect: <code>conntrack -L</code>, <code>iptables -t nat -L -nv</code>.</li>
+</ul>
+<p><strong>Appendix C — Squid</strong></p>
+<ul>
+<li><code>/etc/squid/squid.conf</code>: <code>http_port 3128</code>; <code>acl office_lan src 10.10.1.0/24</code>; <code>acl blocked dstdomain .facebook.com .tiktok.com</code>; <code>http_access deny blocked</code>; <code>http_access allow office_lan</code>; <code>http_access deny all</code>; <code>cache_dir ufs /var/spool/squid 1000 16 256</code>.</li>
+<li><code>sudo squid -z</code> → <code>systemctl enable --now squid</code>; firewall open 3128.</li>
+<li>Verify: <code>tail -f /var/log/squid/access.log</code> → TCP_MISS first, TCP_HIT/TCP_MEM_HIT on repeat.</li>
+</ul>
+<p><strong>Appendix D — Firewall + API + Mail</strong></p>
+<ul>
+<li>ufw: <code>default deny incoming</code> → <code>allow 22/tcp</code> → <code>enable</code> → <code>allow 80,5000,25</code>.</li>
+<li>API: Flask <code>app.py</code> with <code>/api/health</code>, <code>/api/time</code>; run via <code>gunicorn --bind 0.0.0.0:5000 app:app</code>; systemd unit (<code>ExecStart=</code>, <code>Restart=always</code>, <code>WantedBy=multi-user.target</code>) → <code>enable --now</code>.</li>
+<li>Postfix <code>main.cf</code>: <code>myhostname=mail.office.local</code>, <code>mydestination=...</code>, <code>mynetworks=127.0.0.0/8 10.10.1.0/24</code>, <code>inet_interfaces=all</code>. <code>enable --now postfix</code>; open 25; <code>mail -s test user@localhost</code>; check <code>/var/log/mail.log</code> (or <code>maillog</code>).</li>
+</ul>
+<p><strong>Appendix E — Load Balancers</strong></p>
+<ul>
+<li>Backends: 2× <code>python3 -m http.server 8001/8002</code> with distinct <code>index.html</code>.</li>
+<li>Nginx <code>upstream pool { server 127.0.0.1:8001; server 127.0.0.1:8002; }</code> + <code>server{ listen 80; location / { proxy_pass http://pool; } }</code>; sticky → add <code>ip_hash;</code>. Ubuntu: remove default site. <code>nginx -t</code> + reload.</li>
+<li>HAProxy <code>frontend http_in bind *:8080 default_backend web</code>; <code>backend web balance roundrobin; option httpchk GET /; server s1 127.0.0.1:8001 check; server s2 ... check</code>; <code>listen stats bind *:8404 stats enable stats uri /stats</code>. <code>haproxy -c -f ...</code> + <code>enable --now</code>.</li>
+</ul>
+<p><strong>Appendix F — API Gateway</strong></p>
+<ul>
+<li>Services: <code>python3 -m http.server 9001/9002</code>.</li>
+<li>Nginx: <code>limit_req_zone $binary_remote_addr zone=apilimit:10m rate=10r/s;</code>; <code>upstream users_svc/orders_svc</code>; locations <code>/api/users/</code> → <code>proxy_pass http://users_svc/;</code> (with <code>limit_req zone=apilimit burst=20 nodelay;</code>), same for orders; <code>location = /healthz { return 200 "gateway-ok\n"; }</code>; <code>location / { return 404 '{"error":"unknown route"}'; }</code>. <code>nginx -t</code> + reload; open 8000.</li>
+</ul>
+<hr />
+<h2 id="9-reference-links"><a class="header" href="#9-reference-links">9. Reference Links</a></h2>
+<blockquote>
+<p>Offline-likha hai — links verify kar lein.</p>
+</blockquote>
+<ul>
+<li>iproute2 / netns — https://man7.org/linux/man-pages/man8/ip-netns.8.html</li>
+<li>nftables wiki — https://wiki.nftables.org/wiki-nftables/index.php/Main_Page</li>
+<li>netfilter (iptables) — https://www.netfilter.org/documentation/</li>
+<li>firewalld — https://firewalld.org/documentation/</li>
+<li>UFW — https://help.ubuntu.com/community/UFW</li>
+<li>Squid — http://www.squid-cache.org/Doc/</li>
+<li>Nginx docs — https://nginx.org/en/docs/</li>
+<li>Nginx load balancing — https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/</li>
+<li>HAProxy docs — https://docs.haproxy.org/</li>
+<li>Postfix — https://www.postfix.org/documentation.html</li>
+<li>Flask — https://flask.palletsprojects.com/ · Gunicorn — https://docs.gunicorn.org/</li>
+<li>Nginx as API gateway — https://www.nginx.com/blog/deploying-nginx-plus-as-an-api-gateway-part-1/</li>
+</ul>
+<hr />
+<p><em>Scenario padho → khud build karo → atko to hint → fir Appendix. Real sikhna keyboard par hota hai, copy-paste se nahi. All the best! 🧠🛠️</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="primer-networking-basics.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="lab2-linux-interfaces.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="primer-networking-basics.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="lab2-linux-interfaces.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>

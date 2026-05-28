@@ -1,0 +1,483 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Final Exam (4 Hours) - Linux Networking Labs</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "navy";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="introduction.html">Introduction</a></li><li class="chapter-item expanded affix "><li class="part-title">Foundations</li><li class="chapter-item expanded "><a href="primer-networking-basics.html"><strong aria-hidden="true">1.</strong> Primer — Networking Basics</a></li><li class="chapter-item expanded affix "><li class="part-title">Hands-On Labs</li><li class="chapter-item expanded "><a href="lab1-networking-services.html"><strong aria-hidden="true">2.</strong> Lab 1 — Linux Networking Services</a></li><li class="chapter-item expanded "><a href="lab2-linux-interfaces.html"><strong aria-hidden="true">3.</strong> Lab 2 — Linux Interfaces</a></li><li class="chapter-item expanded "><a href="lab3-bandwidth-chaos.html"><strong aria-hidden="true">4.</strong> Lab 3 — Bandwidth, Shaping & Chaos</a></li><li class="chapter-item expanded "><a href="lab4-tunnels-dns-dhcp.html"><strong aria-hidden="true">5.</strong> Lab 4 — Tunnels, DNS & DHCP</a></li><li class="chapter-item expanded "><a href="lab5-vpn-ipsec-ssl.html"><strong aria-hidden="true">6.</strong> Lab 5 — VPNs (IPSec & SSL/TLS)</a></li><li class="chapter-item expanded "><a href="lab6-ovs-ovn-openflow.html"><strong aria-hidden="true">7.</strong> Lab 6 — OVS, OVN, OpenFlow</a></li><li class="chapter-item expanded "><a href="lab7-frr-nftables-conntrack.html"><strong aria-hidden="true">8.</strong> Lab 7 — FRR, nftables, conntrack</a></li><li class="chapter-item expanded "><a href="lab8-tls-pki.html"><strong aria-hidden="true">9.</strong> Lab 8 — TLS/PKI & Certificates</a></li><li class="chapter-item expanded affix "><li class="part-title">Assessment</li><li class="chapter-item expanded "><a href="final-exam.html" class="active"><strong aria-hidden="true">10.</strong> Final Exam (4 Hours)</a></li><li class="chapter-item expanded affix "><li class="part-title">Appendix</li><li class="chapter-item expanded "><a href="appendix-services-detailed.html"><strong aria-hidden="true">11.</strong> Appendix — Networking Services</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Linux Networking Labs</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/YOUR_ORG/networking-labs/edit/main/src/src/final-exam.md" title="Suggest an edit" aria-label="Suggest an edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="final-hands-on-test--linux-networking-4-hours--setup--troubleshooting--mcqs-hinglish"><a class="header" href="#final-hands-on-test--linux-networking-4-hours--setup--troubleshooting--mcqs-hinglish">Final Hands-On Test — Linux Networking (4 Hours) — Setup · Troubleshooting · MCQs (Hinglish)</a></h1>
+<blockquote>
+<p>Yeh <strong>capstone certification exam</strong> poori series (Labs 1–8) ko cover karta hai. Total <strong>4 ghante (240 min)</strong> , <strong>100 marks</strong>. Teen parts: <strong>(I) Setup/Build</strong> , <strong>(II) Troubleshooting (injected faults)</strong> , <strong>(III) MCQs</strong>. Candidate-facing instructions + invigilator/instructor pack (fault scripts + answer keys) dono yahin hain.</p>
+<p>Style series ke saath consistent — namespaces/VMs par stock kernel. Candidate apna kaam <strong>evidence (commands + output/screenshots)</strong> ke saath submit kare.</p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of Contents</a></h2>
+<ol start="0">
+<li>Exam Rules, Environment &amp; Scoring</li>
+<li>Part I — Setup / Build (90 min, 40 marks)</li>
+<li>Part II — Troubleshooting (90 min, 35 marks)</li>
+<li>Part III — MCQs (45 min, 25 marks)</li>
+<li>Candidate Answer Sheet (template)</li>
+<li>INSTRUCTOR PACK — Fault Scripts, Rubric &amp; Answer Keys</li>
+</ol>
+<hr />
+<h2 id="0-exam-rules-environment--scoring"><a class="header" href="#0-exam-rules-environment--scoring">0. Exam Rules, Environment &amp; Scoring</a></h2>
+<h3 id="time--marks"><a class="header" href="#time--marks">Time &amp; marks</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Part</th><th>Topic</th><th>Time</th><th>Marks</th></tr></thead><tbody>
+<tr><td>I</td><td>Setup / Build</td><td>90 min</td><td>40</td></tr>
+<tr><td>II</td><td>Troubleshooting (faults)</td><td>90 min</td><td>35</td></tr>
+<tr><td>III</td><td>MCQs</td><td>45 min</td><td>25</td></tr>
+<tr><td>—</td><td>Buffer / submission</td><td>15 min</td><td>—</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td><strong>240 min</strong></td><td><strong>100</strong></td></tr>
+</tbody></table>
+</div>
+<p><strong>Pass:</strong> ≥ 60/100, with <strong>≥ 50%</strong> in <em>each</em> of Part I and Part II (purely MCQ se pass nahi).</p>
+<h3 id="environment-provide-to-candidate"><a class="header" href="#environment-provide-to-candidate">Environment (provide to candidate)</a></h3>
+<ul>
+<li>1 Linux host (Ubuntu 22.04/24.04 ya Rocky 9), sudo/root.</li>
+<li>Pre-installed: <code>iproute2, openvswitch-switch, frr, nftables, iptables, conntrack, strongswan, openvpn, easy-rsa, dnsmasq, openssl, nginx, iperf3, tcpdump, wireguard-tools, bind-utils/dnsutils</code>.</li>
+<li>Internet optional (ACME/DNS upstream ke liye self-hosted/local alternatives diye).</li>
+<li>Candidate namespaces use kar sakta hai (single host) ya VMs/containers.</li>
+</ul>
+<h3 id="rules"><a class="header" href="#rules">Rules</a></h3>
+<ul>
+<li>Man pages / <code>--help</code> / official docs allowed. Internet search <strong>not</strong> allowed (unless invigilator permits for package docs).</li>
+<li>Har task ka <strong>evidence</strong> do: command + relevant output (text or screenshot) answer sheet mein.</li>
+<li>Troubleshooting mein: <strong>root cause + fix + verification</strong> teeno chahiye (sirf fix se partial marks).</li>
+</ul>
+<h3 id="allowed-reference-one-page"><a class="header" href="#allowed-reference-one-page">Allowed reference (one page)</a></h3>
+<ul>
+<li>Port/proto cheat: SSH 22, DNS 53, DHCP 67/68, HTTP 80, HTTPS 443, SMTP 25, OpenVPN 1194, IKE 500/4500, ESP proto 50, WireGuard (lab) 51820, BGP 179, NetFlow 2055, sFlow 6343, VXLAN 4789, OpenFlow 6653.</li>
+</ul>
+<hr />
+<h2 id="1-part-i--setup--build-90-min-40-marks"><a class="header" href="#1-part-i--setup--build-90-min-40-marks">1. Part I — Setup / Build (90 min, 40 marks)</a></h2>
+<blockquote>
+<p>Goal: ek chhota "office + datacenter" environment build karo. Har task self-contained; jitne ho sakein utne complete karo. Evidence attach karo.</p>
+</blockquote>
+<h3 id="task-1--routed-core-8-marks"><a class="header" href="#task-1--routed-core-8-marks">Task 1 — Routed core (8 marks)</a></h3>
+<p>Teen namespaces <code>r1, r2, r3</code> se ek routed core banao (do /30 links). <strong>OSPF area 0</strong> (FRR) se <code>r1</code> ki LAN <code>192.168.1.0/24</code> aur <code>r3</code> ki LAN <code>192.168.3.0/24</code> ek dusre ko dynamically seekhें. <strong>Evidence:</strong> <code>show ip ospf neighbor</code> (FULL), <code>show ip route ospf</code>, LAN-to-LAN ping.</p>
+<h3 id="task-2--edge-nat--firewall-8-marks"><a class="header" href="#task-2--edge-nat--firewall-8-marks">Task 2 — Edge NAT + firewall (8 marks)</a></h3>
+<p><code>r1</code> ko edge banao: LAN <code>192.168.1.0/24</code> ke liye <strong>SNAT/MASQUERADE</strong> uplink par, ek <strong>DNAT</strong> port-forward (uplink:8080 → internal <code>192.168.1.20:80</code>), aur <strong>nftables stateful firewall</strong> (default-drop input, established/related + SSH + ICMP allow). <strong>Evidence:</strong> <code>nft list ruleset</code>, <code>iptables -t nat -S</code> (or nft nat), <code>conntrack -L</code> showing a NAT entry.</p>
+<h3 id="task-3--overlay-8-marks"><a class="header" href="#task-3--overlay-8-marks">Task 3 — Overlay (8 marks)</a></h3>
+<p><code>r1</code> aur <code>r3</code> ke beech ek <strong>VXLAN (VNI 10)</strong> overlay banao (underlay = core), do tenant endpoints same <code>10.0.10.0/24</code> mein, cross-site ping over overlay. <strong>Evidence:</strong> <code>ip -d link show vxlan10</code>, <code>bridge fdb show dev vxlan10</code>, overlay ping, <code>tcpdump udp 4789</code>.</p>
+<h3 id="task-4--services-dhcp--dns--https-10-marks"><a class="header" href="#task-4--services-dhcp--dns--https-10-marks">Task 4 — Services: DHCP + DNS + HTTPS (10 marks)</a></h3>
+<p>Ek LAN segment par: <strong>dnsmasq</strong> se DHCP (range + gateway + DNS) aur <strong>local DNS</strong> (<code>web.lab.local → &lt;ip&gt;</code>). Us IP par ek <strong>HTTPS server</strong> (nginx) chalao apni <strong>CA-signed cert (SAN sahit)</strong> ke saath; ek client TLS verify kare. <strong>Evidence:</strong> client DHCP lease, <code>dig web.lab.local</code>, <code>curl --cacert ca.crt https://web.lab.local</code> success.</p>
+<h3 id="task-5--vpn-or-ovs-qos-choose-one-6-marks"><a class="header" href="#task-5--vpn-or-ovs-qos-choose-one-6-marks">Task 5 — VPN OR OVS QoS (choose one) (6 marks)</a></h3>
+<p><strong>Option A (VPN):</strong> <code>r1</code>↔<code>r3</code> ke beech <strong>IPSec site-to-site</strong> (strongSwan, IKEv2, PSK) <strong>ya</strong> ek <strong>OpenVPN</strong> server+client (TLS). LAN-to-LAN encrypted ping. <strong>Option B (OVS QoS):</strong> Ek <strong>OVS bridge</strong> par do hosts; ek port ko <strong>5 mbit</strong> policing/QoS se cap karo, doosre ko free; iperf3 se prove. <strong>Evidence (A):</strong> <code>swanctl --list-sas</code> / OpenVPN "Initialization Sequence Completed" + <code>tcpdump esp</code>/<code>udp 1194</code>. <strong>(B):</strong> <code>iperf3</code> before/after + <code>ovs-vsctl list qos/queue</code>.</p>
+<blockquote>
+<p><strong>Part I rubric:</strong> har task: build correct (60%) + verification evidence (40%). Partial credit for partial builds.</p>
+</blockquote>
+<hr />
+<h2 id="2-part-ii--troubleshooting-90-min-35-marks"><a class="header" href="#2-part-ii--troubleshooting-90-min-35-marks">2. Part II — Troubleshooting (90 min, 35 marks)</a></h2>
+<blockquote>
+<p>Invigilator candidate ke working environment mein (Part I ke baad, ya ek pre-built "golden" environment par) <strong>5 faults</strong> inject karega (Section 5 ka injector). Candidate ko <strong>5 incidents</strong> diye jaate hain. Har incident: <strong>(a) symptom likho, (b) root cause, (c) fix command(s), (d) verification</strong>. (7 marks each.)</p>
+</blockquote>
+<h3 id="incident-format-candidate-fills-per-incident"><a class="header" href="#incident-format-candidate-fills-per-incident">Incident format (candidate fills per incident)</a></h3>
+<pre><code>Incident #: ___
+Reported symptom (observed): ______________________________
+Diagnosis steps taken (commands): _________________________
+Root cause: _______________________________________________
+Fix applied (commands): ___________________________________
+Verification (command + result): __________________________
+</code></pre>
+<h3 id="fault-pool-candidate-ko-categories-pata-hain-exact-fault-nahi"><a class="header" href="#fault-pool-candidate-ko-categories-pata-hain-exact-fault-nahi">Fault pool (candidate ko categories pata hain, exact fault nahi)</a></h3>
+<p>Faults in conle aayenge (Labs 1–8 ke topics):</p>
+<ul>
+<li><strong>Routing:</strong> OSPF MTU/area mismatch, passive-interface; BGP wrong AS / blocked 179.</li>
+<li><strong>L2/Interfaces:</strong> wrong VLAN tag (Linux/OVS), bond member down, STP blocking, hidden OpenFlow drop.</li>
+<li><strong>NAT/Firewall:</strong> missing MASQUERADE, FORWARD drop, missing established rule, conntrack table tiny.</li>
+<li><strong>Bandwidth:</strong> leftover <code>tc tbf</code>/ingress policing throttle, netem loss/delay.</li>
+<li><strong>Tunnels/VPN:</strong> GRE wrong remote / MTU, VXLAN VNI mismatch / FDB gone, WireGuard allowed-ips/port, IPSec PSK/proposal/TS mismatch, OpenVPN cipher/tls-crypt/cert.</li>
+<li><strong>DNS/DHCP:</strong> dnsmasq down/iface, missing dhcp-range, blocked 67/68, DNS upstream missing, resolv.conf wrong.</li>
+<li><strong>TLS/PKI:</strong> SAN mismatch, expired cert, missing intermediate, key/cert mismatch, clock skew.</li>
+</ul>
+<h3 id="scoring-per-incident-7-marks"><a class="header" href="#scoring-per-incident-7-marks">Scoring per incident (7 marks)</a></h3>
+<ul>
+<li>Correct <strong>root cause</strong> : 3</li>
+<li>Correct <strong>fix</strong> : 2</li>
+<li>Correct <strong>verification evidence</strong> : 2</li>
+<li>(No-change "lucky" fixes without diagnosis: max 3.)</li>
+</ul>
+<hr />
+<h2 id="3-part-iii--mcqs-45-min-25-marks"><a class="header" href="#3-part-iii--mcqs-45-min-25-marks">3. Part III — MCQs (45 min, 25 marks)</a></h2>
+<blockquote>
+<p>25 questions × 1 mark. Single best answer unless stated. (Answer key Section 5 mein — candidate copy se hata dena.)</p>
+</blockquote>
+<p><strong>Q1.</strong> Bridge OSI model ke kis layer par operate karta hai? A) L1 B) L2 C) L3 D) L4</p>
+<p><strong>Q2.</strong> Broadcast MAC address kya hai? A) 00:00:00:00:00:00 B) FF:FF:FF:FF:FF:FF C) 01:00:5E:00:00:01 D) AA:BB:CC:DD:EE:FF</p>
+<p><strong>Q3.</strong> <code>/26</code> subnet mein usable hosts kitne? A) 30 B) 62 C) 64 D) 126</p>
+<p><strong>Q4.</strong> Ping kis protocol par chalता hai? A) TCP B) UDP C) ICMP D) ARP</p>
+<p><strong>Q5.</strong> Linux par IP forwarding enable karne ka sysctl? A) net.ipv4.ip_forward B) net.ipv4.conf.all.forwarding only C) net.core.forward D) kernel.forward</p>
+<p><strong>Q6.</strong> SNAT/MASQUERADE kis chain par lagti hai (iptables nat)? A) PREROUTING B) POSTROUTING C) INPUT D) FORWARD</p>
+<p><strong>Q7.</strong> DNAT (port-forward) kis chain par? A) PREROUTING B) POSTROUTING C) OUTPUT D) INPUT</p>
+<p><strong>Q8.</strong> HAProxy/Nginx load balancer me "same client → same backend" ke liye Nginx directive? A) least_conn B) round-robin C) ip_hash D) weight</p>
+<p><strong>Q9.</strong> STP ka primary purpose? A) speed up DNS B) prevent L2 loops C) encrypt frames D) assign IPs</p>
+<p><strong>Q10.</strong> 802.1Q kis cheez ke liye hai? A) link aggregation B) VLAN tagging C) spanning tree D) NAT</p>
+<p><strong>Q11.</strong> Bonding mode jo LACP use karta hai? A) balance-rr (0) B) active-backup (1) C) 802.3ad (4) D) balance-tlb (5)</p>
+<p><strong>Q12.</strong> Kaunsa bond mode <strong>switch-independent</strong> aggregation deta hai (no LACP/switch config)? A) 802.3ad B) balance-tlb/alb C) active-backup only D) none</p>
+<p><strong>Q13.</strong> TAP vs TUN — TUN kis layer par operate karta hai? A) L2 (frames) B) L3 (IP packets) C) L4 D) L7</p>
+<p><strong>Q14.</strong> tcpdump <strong>capture filter</strong> kis syntax mein hota hai? A) Wireshark display filter B) BPF C) regex D) SQL</p>
+<p><strong>Q15.</strong> Wireshark <strong>display filter</strong> for ICMP echo request? A) icmp.type==0 B) icmp.type==8 C) icmp.request D) ip.icmp</p>
+<p><strong>Q16.</strong> <code>tc</code> kis traffic direction ko natively shape karta hai? A) ingress only B) egress C) both equally without ifb D) none</p>
+<p><strong>Q17.</strong> Per-port differential bandwidth ke liye kaunsa qdisc? A) tbf B) netem C) htb (classful) D) pfifo</p>
+<p><strong>Q18.</strong> GRE outer packet kis IP protocol number ka use karta hai? A) 6 B) 17 C) 47 D) 50</p>
+<p><strong>Q19.</strong> VXLAN ka default UDP port? A) 4789 B) 1194 C) 500 D) 6081</p>
+<p><strong>Q20.</strong> WireGuard mein <code>allowed-ips</code> ka dual role? A) only routing B) only firewall C) routing + crypto-key-routing D) DNS</p>
+<p><strong>Q21.</strong> IPSec ka data-plane protocol (encryption) kaunsa, aur IP proto number? A) AH, 51 B) ESP, 50 C) IKE, 500 D) GRE, 47</p>
+<p><strong>Q22.</strong> IPSec IKE/NAT-T ke UDP ports? A) 500 / 4500 B) 53 / 67 C) 1194 / 443 D) 179 / 646</p>
+<p><strong>Q23.</strong> OpenVPN default port/proto? A) TCP 443 B) UDP 1194 C) UDP 500 D) TCP 22</p>
+<p><strong>Q24.</strong> OSPF neighbor "stuck in ExStart/Exchange" ka classic cause? A) wrong password only B) MTU mismatch C) different OS D) firewall on loopback</p>
+<p><strong>Q25.</strong> BGP session state jab peer reachable nahi? A) Established B) Idle/Active/Connect C) OpenConfirm D) Full</p>
+<p><strong>Q26.</strong> eBGP peers ki default TTL behaviour? A) directly-connected (TTL 1), else ebgp-multihop B) TTL 255 always C) no TTL D) uses OSPF</p>
+<p><strong>Q27.</strong> nftables stateful firewall ki pehli important rule usually? A) drop all B) ct state established,related accept C) accept all D) log only</p>
+<p><strong>Q28.</strong> conntrack table full hone par kya hota hai? A) faster routing B) new connections dropped C) NAT disabled permanently D) DNS fails only</p>
+<p><strong>Q29.</strong> Modern TLS certs me hostname kahaan match hona chahiye? A) CN only B) SAN (Subject Alternative Name) C) issuer field D) serial</p>
+<p><strong>Q30.</strong> "unable to get local issuer certificate" ka common cause? A) expired key B) missing intermediate / untrusted root C) wrong cipher D) clock fast</p>
+<p><strong>Q31.</strong> mTLS ka matlab? A) server-only auth B) client + server dono cert se auth C) no encryption D) multi-CDN TLS</p>
+<p><strong>Q32.</strong> ACME protocol kis kaam aata hai? A) routing B) automated certificate issuance/renewal C) packet capture D) NAT</p>
+<p><strong>Q33.</strong> OVS me explicit forwarding rules kis tool se? A) ovs-vsctl B) ovs-ofctl (OpenFlow) C) ovs-appctl D) nft</p>
+<p><strong>Q34.</strong> OVS port ko access VLAN 10 banane ka command? A) ovs-vsctl set port p tag=10 B) ovs-vsctl set port p trunks=10 C) ip link vlan D) nft vlan 10</p>
+<p><strong>Q35.</strong> NetFlow/sFlow kis kaam aate hain? A) encryption B) flow/traffic telemetry export C) DHCP D) DNS</p>
+<p><strong>Q36.</strong> OVN Northbound DB kya store karta hai? A) physical flows B) desired logical topology C) conntrack D) certs</p>
+<p><strong>Q37.</strong> dnsmasq ek hi process me kya-kya de sakta hai? A) only DNS B) only DHCP C) DHCP + DNS (+ TFTP) D) routing</p>
+<p><strong>Q38.</strong> DHCP DORA ka sahi order? A) Discover-Offer-Request-Ack B) Offer-Discover-Ack-Request C) Request-Ack-Discover-Offer D) Discover-Request-Offer-Ack</p>
+<p><strong>Q39.</strong> Tunnel par "small ping OK, large transfer stalls" — sabse likely cause? A) wrong DNS B) MTU/encapsulation overhead C) expired cert D) BGP down</p>
+<p><strong>Q40.</strong> Squid proxy ka default port aur ek "cache hit" log token? A) 3128, TCP_HIT B) 8080, MISS C) 53, HIT D) 1194, CACHE</p>
+<blockquote>
+<p>(Exam 25 questions ka hai — invigilator in 40 me se <strong>25 chunega</strong> ya sabhi de sakta hai 40-mark variant ke liye. Default: Q1–Q25 use karo for 25 marks.)</p>
+</blockquote>
+<hr />
+<h2 id="4-candidate-answer-sheet-template"><a class="header" href="#4-candidate-answer-sheet-template">4. Candidate Answer Sheet (template)</a></h2>
+<pre><code>NAME: ______________________  DATE: __________  ENV: (namespaces / VMs)
+
+=== PART I (Setup) — attach evidence per task ===
+Task1 OSPF:        [ ] done   evidence ref: ____
+Task2 NAT+FW:      [ ] done   evidence ref: ____
+Task3 VXLAN:       [ ] done   evidence ref: ____
+Task4 DHCP/DNS/TLS:[ ] done   evidence ref: ____
+Task5 (A/B):       [ ] done   evidence ref: ____
+
+=== PART II (Troubleshooting) — 5 incidents ===
+(Per incident: symptom / diagnosis cmds / root cause / fix / verification)
+Incident 1: ...
+Incident 2: ...
+Incident 3: ...
+Incident 4: ...
+Incident 5: ...
+
+=== PART III (MCQ) ===
+1__ 2__ 3__ 4__ 5__ 6__ 7__ 8__ 9__ 10__
+11__12__13__14__15__16__17__18__19__20__
+21__22__23__24__25__
+</code></pre>
+<hr />
+<h2 id="5-instructor-pack--fault-scripts-rubric--answer-keys"><a class="header" href="#5-instructor-pack--fault-scripts-rubric--answer-keys">5. INSTRUCTOR PACK — Fault Scripts, Rubric &amp; Answer Keys</a></h2>
+<blockquote>
+<p>⚠️ Yeh section candidate copy se <strong>hata do</strong>.</p>
+</blockquote>
+<h3 id="51--part-ii-fault-injector-pick-5-distinct"><a class="header" href="#51--part-ii-fault-injector-pick-5-distinct">5.1 — Part II fault injector (pick 5 distinct)</a></h3>
+<pre><code>#!/usr/bin/env bash
+# exam-faults.sh — inject N distinct faults. Adjust device/ns/paths to the exam env.
+inject(){ case $1 in
+ 1) sudo ip netns exec r1 ip route del default 2&gt;/dev/null ;;                                  # routing: default gw gone
+ 2) vtysh -c 'conf t' -c 'interface eth0' -c 'ip ospf mtu 9000' ;;                              # OSPF MTU mismatch
+ 3) sudo nft add rule inet filter forward drop ;;                                               # FW: forward drop
+ 4) sudo iptables -t nat -F POSTROUTING ;;                                                      # NAT gone
+ 5) sudo tc qdisc add dev r1-h2 root tbf rate 1mbit burst 16kbit latency 400ms 2&gt;/dev/null ;;   # bandwidth throttle
+ 6) sudo ip netns exec r3 ip link set vxlan10 type vxlan id 20 2&gt;/dev/null ;;                   # VXLAN VNI mismatch
+ 7) sudo pkill -f 'dnsmasq.*lab' ;;                                                             # DHCP/DNS down
+ 8) sudo sed -i 's/SuperSecretLabKey123/WRONG/' /etc/swanctl/swanctl.conf; sudo swanctl --load-all 2&gt;/dev/null ;; # IPSec PSK
+ 9) cp server.crt fullchain.crt 2&gt;/dev/null ;;                                                  # TLS missing intermediate
+ 10) sudo conntrack -F; sudo sysctl -w net.netfilter.nf_conntrack_max=64 ;;                     # conntrack tiny
+ 11) sudo ovs-ofctl -O OpenFlow13 add-flow br0 "priority=999,icmp,actions=drop" 2&gt;/dev/null ;;  # OVS hidden drop
+ 12) sudo date -s "2031-01-01" ;;                                                               # TLS clock skew
+esac; echo "injected $1"; }
+# choose 5 distinct, e.g.:
+for f in 2 3 5 6 9; do inject $f; done
+</code></pre>
+<h3 id="52--reset"><a class="header" href="#52--reset">5.2 — Reset</a></h3>
+<pre><code>#!/usr/bin/env bash
+# restore from backups; flush fault state
+sudo nft flush ruleset 2&gt;/dev/null
+sudo iptables -F; sudo iptables -t nat -F
+sudo tc qdisc del dev r1-h2 root 2&gt;/dev/null
+sudo sysctl -w net.netfilter.nf_conntrack_max=262144
+sudo cp /etc/swanctl/swanctl.conf.good /etc/swanctl/swanctl.conf 2&gt;/dev/null; sudo swanctl --load-all 2&gt;/dev/null
+sudo cp server.crt.good server.crt 2&gt;/dev/null; cp fullchain.good fullchain.crt 2&gt;/dev/null
+sudo timedatectl set-ntp true 2&gt;/dev/null || sudo ntpdate pool.ntp.org 2&gt;/dev/null
+echo "reset done — rebuild tunnels/services as needed"
+</code></pre>
+<h3 id="53--part-i-rubric-40"><a class="header" href="#53--part-i-rubric-40">5.3 — Part I rubric (40)</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Task</th><th>Build</th><th>Verify</th><th>Total</th></tr></thead><tbody>
+<tr><td>1 OSPF</td><td>5</td><td>3</td><td>8</td></tr>
+<tr><td>2 NAT+FW</td><td>5</td><td>3</td><td>8</td></tr>
+<tr><td>3 VXLAN</td><td>5</td><td>3</td><td>8</td></tr>
+<tr><td>4 DHCP/DNS/TLS</td><td>6</td><td>4</td><td>10</td></tr>
+<tr><td>5 VPN/OVS</td><td>4</td><td>2</td><td>6</td></tr>
+</tbody></table>
+</div>
+<h3 id="54--part-ii-rubric-35--per-incident-7"><a class="header" href="#54--part-ii-rubric-35--per-incident-7">5.4 — Part II rubric (35) — per incident /7</a></h3>
+<p>Root cause 3 + Fix 2 + Verification 2. 5 incidents × 7 = 35.</p>
+<h3 id="55--mcq-answer-key"><a class="header" href="#55--mcq-answer-key">5.5 — MCQ answer key</a></h3>
+<pre><code>1 B    2 B    3 B    4 C    5 A
+6 B    7 A    8 C    9 B    10 B
+11 C   12 B   13 B   14 B   15 B
+16 B   17 C   18 C   19 A   20 C
+21 B   22 A   23 B   24 B   25 B
+26 A   27 B   28 B   29 B   30 B
+31 B   32 B   33 B   34 A   35 B
+36 B   37 C   38 A   39 B   40 A
+</code></pre>
+<h3 id="56--grade-boundaries"><a class="header" href="#56--grade-boundaries">5.6 — Grade boundaries</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Total</th><th>Grade</th></tr></thead><tbody>
+<tr><td>90–100</td><td>Distinction</td></tr>
+<tr><td>75–89</td><td>Merit</td></tr>
+<tr><td>60–74</td><td>Pass</td></tr>
+<tr><td>&lt; 60</td><td>Fail (retake)</td></tr>
+</tbody></table>
+</div>
+<p>(Plus the per-part minimum: ≥50% in Part I and Part II required to pass.)</p>
+<hr />
+<p><em>Exam philosophy:<strong>build it, break it, fix it, explain it.</strong> Setup proves you can stand things up; troubleshooting proves you can think under pressure (symptom → layer → tool → one change → verify); MCQs check breadth. 4 ghante, full series. All the best! 🧠🛠️🔐</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="lab8-tls-pki.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="appendix-services-detailed.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="lab8-tls-pki.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="appendix-services-detailed.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>
