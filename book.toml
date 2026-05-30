@@ -1,5 +1,10 @@
 [book]
-authors = ["mohitshrotriya"]
+title = "Linux Networking Labs"
+authors = ["Keenable"]
 language = "en"
-multilingual = false
 src = "src"
+
+[output.html]
+default-theme = "navy"
+git-repository-url = "https://github.com/mohitshrotriya/networking-labs"
+edit-url-template = "https://github.com/mohitshrotriya/networking-labs/edit/main/src/{path}"
