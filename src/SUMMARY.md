@@ -29,3 +29,6 @@
 
 # PostgreSQL
 - [Introduction](postgres/introduction.md)
+
+# HAProxy
+- [Introduction](haproxy/introduction.md)
